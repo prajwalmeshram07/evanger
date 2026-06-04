@@ -850,3 +850,71 @@
 {"level":"info","message":"Socket client connected: PTU2KnOo4rbV9HnsAAAO","timestamp":"2026-06-04 15:28:59"}
 {"level":"info","message":"Socket client disconnected: PTU2KnOo4rbV9HnsAAAO","timestamp":"2026-06-04 15:29:02"}
 {"level":"info","message":"Socket client connected: oU6nAGuQx6gmbGvAAAAQ","timestamp":"2026-06-04 15:29:02"}
+{"level":"info","message":"Server running in development mode on port 5002","timestamp":"2026-06-04 15:30:42"}
+{"level":"info","message":"Connected to Redis Server successfully.","timestamp":"2026-06-04 15:30:42"}
+{"level":"info","message":"MongoDB Connected: localhost","timestamp":"2026-06-04 15:30:42"}
+{"level":"info","message":"Socket client connected: lRJWqtS1X80TQgtGAAAB","timestamp":"2026-06-04 15:30:46"}
+{"level":"info","message":"Socket client disconnected: lRJWqtS1X80TQgtGAAAB","timestamp":"2026-06-04 15:31:26"}
+{"level":"info","message":"Socket client connected: loaAeGMjjfHJsDIgAAAD","timestamp":"2026-06-04 15:31:26"}
+{"level":"info","message":"Socket client disconnected: loaAeGMjjfHJsDIgAAAD","timestamp":"2026-06-04 15:31:56"}
+{"level":"info","message":"Socket client connected: SEJOpHOkgDDYZOkpAAAF","timestamp":"2026-06-04 15:31:56"}
+{"level":"info","message":"Socket client disconnected: SEJOpHOkgDDYZOkpAAAF","timestamp":"2026-06-04 15:32:09"}
+{"level":"info","message":"Socket client connected: _wfI0IBo8QwR4l4xAAAH","timestamp":"2026-06-04 15:32:09"}
+{"level":"info","message":"Socket client disconnected: _wfI0IBo8QwR4l4xAAAH","timestamp":"2026-06-04 15:33:17"}
+{"level":"info","message":"Socket client connected: lJtw8RUD5W1xIiLgAAAJ","timestamp":"2026-06-04 15:33:17"}
+{"level":"info","message":"Socket client disconnected: lJtw8RUD5W1xIiLgAAAJ","timestamp":"2026-06-04 15:33:22"}
+{"level":"info","message":"Socket client connected: J0_DkoCZ5bZwhWeQAAAL","timestamp":"2026-06-04 15:33:22"}
+{"level":"info","message":"Socket client disconnected: J0_DkoCZ5bZwhWeQAAAL","timestamp":"2026-06-04 15:38:06"}
+{"level":"info","message":"Socket client connected: CPBhmICd4Ov2bNmpAAAN","timestamp":"2026-06-04 15:38:06"}
+{"level":"info","message":"Socket client disconnected: CPBhmICd4Ov2bNmpAAAN","timestamp":"2026-06-04 15:54:54"}
+{"level":"info","message":"Socket client connected: XkWjosXrFhIdxnJJAAAP","timestamp":"2026-06-04 15:54:54"}
+{"level":"info","message":"Socket client disconnected: XkWjosXrFhIdxnJJAAAP","timestamp":"2026-06-04 15:55:00"}
+{"level":"info","message":"Socket client connected: w9z4OLudTDDYKf-vAAAR","timestamp":"2026-06-04 15:55:00"}
+{"level":"info","message":"Socket client disconnected: w9z4OLudTDDYKf-vAAAR","timestamp":"2026-06-04 16:01:04"}
+{"level":"info","message":"Socket client connected: 5gD7Vels_aH7kKSxAAAT","timestamp":"2026-06-04 16:01:04"}
+{"level":"info","message":"Nodemailer fallback initialized with Ethereal Email.","timestamp":"2026-06-04 16:01:18"}
+{"level":"info","message":"Test user: zoivsykirwgr4qxy@ethereal.email","timestamp":"2026-06-04 16:01:18"}
+{"level":"info","message":"Test pass: 61DMgZspxncJYnjh2B","timestamp":"2026-06-04 16:01:18"}
+{"level":"info","message":"Email sent to rhoit@gmail.com: <ef788ac1-e8c8-d5ba-1d43-0153595c8f25@evanger.edu>","timestamp":"2026-06-04 16:01:25"}
+{"level":"info","message":"Email preview URL: https://ethereal.email/message/aiFT9l-1mRM.vO6kaiFT.kaRd.PIrOWiAAAAARP90.98YVaOx.OKk7DxDlw","timestamp":"2026-06-04 16:01:25"}
+{"level":"info","message":"Socket client disconnected: 5gD7Vels_aH7kKSxAAAT","timestamp":"2026-06-04 16:03:56"}
+{"level":"info","message":"Socket client connected: r7V6xfamS1vVqJ_qAAAV","timestamp":"2026-06-04 16:03:56"}
+{"level":"info","message":"Socket client disconnected: r7V6xfamS1vVqJ_qAAAV","timestamp":"2026-06-04 16:04:04"}
+{"level":"info","message":"Socket client connected: uVlD8yeO3W65R-dsAAAX","timestamp":"2026-06-04 16:04:04"}
+{"level":"info","message":"Socket client disconnected: uVlD8yeO3W65R-dsAAAX","timestamp":"2026-06-04 16:04:24"}
+{"level":"info","message":"Socket client connected: pOVtvTchq--bhvDjAAAZ","timestamp":"2026-06-04 16:04:24"}
+{"level":"info","message":"Socket client disconnected: pOVtvTchq--bhvDjAAAZ","timestamp":"2026-06-04 16:04:34"}
+{"level":"info","message":"Socket client connected: xb5mwCfJkQOyT1wiAAAb","timestamp":"2026-06-04 16:04:34"}
+{"level":"info","message":"Email sent to prajwal@gmail.com: <66099bff-b6c7-fcd5-de14-b52fe4fafc05@evanger.edu>","timestamp":"2026-06-04 16:04:43"}
+{"level":"info","message":"Email preview URL: https://ethereal.email/message/aiFT9l-1mRM.vO6kaiFUxOh.E5oJ0137AAAAAkOswxzACjxRcyagK-eBoRc","timestamp":"2026-06-04 16:04:43"}
+{"level":"info","message":"Socket client disconnected: xb5mwCfJkQOyT1wiAAAb","timestamp":"2026-06-04 16:05:44"}
+{"level":"info","message":"Socket client connected: GJd3tSuSQttRz3gtAAAd","timestamp":"2026-06-04 16:05:44"}
+{"level":"info","message":"Socket client disconnected: GJd3tSuSQttRz3gtAAAd","timestamp":"2026-06-04 16:10:45"}
+{"level":"info","message":"Socket client connected: pHDK-NqLhVmfE9pdAAAf","timestamp":"2026-06-04 16:10:45"}
+{"level":"info","message":"Socket pHDK-NqLhVmfE9pdAAAf joined chat room: 6a214d52f5d63375dc1341e2","timestamp":"2026-06-04 16:10:54"}
+{"level":"info","message":"Socket pHDK-NqLhVmfE9pdAAAf left chat room: 6a214d52f5d63375dc1341e2","timestamp":"2026-06-04 16:10:54"}
+{"level":"info","message":"Socket pHDK-NqLhVmfE9pdAAAf joined chat room: 6a214d52f5d63375dc1341e2","timestamp":"2026-06-04 16:10:54"}
+{"level":"info","message":"Socket pHDK-NqLhVmfE9pdAAAf left chat room: 6a214d52f5d63375dc1341e2","timestamp":"2026-06-04 16:11:30"}
+{"level":"info","message":"Server running in development mode on port 5002","timestamp":"2026-06-04 16:16:54"}
+{"level":"info","message":"MongoDB Connected: localhost","timestamp":"2026-06-04 16:16:54"}
+{"level":"info","message":"Connected to Redis Server successfully.","timestamp":"2026-06-04 16:16:54"}
+{"level":"info","message":"Socket client connected: VQJcbWO-LlbZ-m7EAAAB","timestamp":"2026-06-04 16:16:57"}
+{"level":"info","message":"Server running in development mode on port 5002","timestamp":"2026-06-04 16:17:12"}
+{"level":"info","message":"MongoDB Connected: localhost","timestamp":"2026-06-04 16:17:12"}
+{"level":"info","message":"Connected to Redis Server successfully.","timestamp":"2026-06-04 16:17:12"}
+{"level":"info","message":"Socket client connected: ZmtcU_NuUAtR9HmUAAAB","timestamp":"2026-06-04 16:17:16"}
+{"level":"info","message":"Server running in development mode on port 5002","timestamp":"2026-06-04 16:17:22"}
+{"level":"info","message":"MongoDB Connected: localhost","timestamp":"2026-06-04 16:17:22"}
+{"level":"info","message":"Connected to Redis Server successfully.","timestamp":"2026-06-04 16:17:22"}
+{"level":"info","message":"Socket client connected: NQ9OK0QGFZDzi4W9AAAB","timestamp":"2026-06-04 16:17:27"}
+{"level":"info","message":"Server running in development mode on port 5002","timestamp":"2026-06-04 16:17:37"}
+{"level":"info","message":"MongoDB Connected: localhost","timestamp":"2026-06-04 16:17:37"}
+{"level":"info","message":"Connected to Redis Server successfully.","timestamp":"2026-06-04 16:17:37"}
+{"level":"info","message":"Socket client connected: 8PcoWGjuO3tzrz0PAAAB","timestamp":"2026-06-04 16:17:42"}
+{"level":"info","message":"Server running in development mode on port 5002","timestamp":"2026-06-04 16:18:49"}
+{"level":"info","message":"MongoDB Connected: localhost","timestamp":"2026-06-04 16:18:49"}
+{"level":"info","message":"Connected to Redis Server successfully.","timestamp":"2026-06-04 16:18:49"}
+{"level":"info","message":"Socket client connected: b0iDn1I7xjUTlFFCAAAB","timestamp":"2026-06-04 16:18:54"}
+{"level":"info","message":"Socket client disconnected: b0iDn1I7xjUTlFFCAAAB","timestamp":"2026-06-04 16:19:23"}
+{"level":"info","message":"Socket client connected: qUMT23cFiRBxpfdVAAAE","timestamp":"2026-06-04 16:19:23"}
+{"level":"error","message":"Chatbot Error: [GoogleGenerativeAI Error]: First content should be with role 'user', got model","timestamp":"2026-06-04 16:19:33"}

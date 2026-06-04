@@ -22,6 +22,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import chatRoutes from './routes/chatRoutes.js';
 import volunteerRoutes from './routes/volunteerRoutes.js';
 import attendanceRoutes from './routes/attendance.routes.js';
+import chatbotRoutes from './routes/chatbotRoutes.js';
 
 // Middleware imports
 import errorHandler from './middleware/error.js';
@@ -64,6 +65,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/volunteers', volunteerRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/chatbot', chatbotRoutes);
 
 // Base route
 app.get('/', (req, res) => {

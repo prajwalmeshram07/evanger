@@ -11,6 +11,7 @@ import PracticeZone from './pages/PracticeZone';
 import OrganizerPanel from './pages/OrganizerPanel';
 import AdminPanel from './pages/AdminPanel';
 import CommunityChat from './pages/CommunityChat';
+import Chatbot from './components/Chatbot/Chatbot';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -66,6 +67,7 @@ function AppContent() {
       <main className="main-content">
         {renderPage()}
       </main>
+      <Chatbot />
     </div>
   );
 }
