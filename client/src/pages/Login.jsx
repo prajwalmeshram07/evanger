@@ -1,334 +1,139 @@
-import React, { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import { Shield, Sparkles, User, Mail, Lock, BookOpen, GraduationCap, Building2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { loginUser, reset } from '../store/authSlice';
 
 const Login = () => {
-  const [isRegister, setIsRegister] = useState(false);
   const [formData, setFormData] = useState({
-    name: '',
     email: '',
-    password: '',
-    collegeId: '',
-    department: '',
-    role: 'student'
+    password: ''
   });
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { login, register } = useAuth();
+  
+  const { email, password } = formData;
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  
+  const { user, isLoading, isError, isSuccess, message } = useSelector(
+    (state) => state.auth
+  );
 
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setError('');
+  useEffect(() => {
+    if (isError) {
+      alert(message); // simple alert for now
+    }
+
+    if (isSuccess || user) {
+      navigate('/'); // App.jsx will redirect based on role
+    }
+
+    dispatch(reset());
+  }, [user, isError, isSuccess, message, navigate, dispatch]);
+
+  const onChange = (e) => {
+    setFormData((prevState) => ({
+      ...prevState,
+      [e.target.name]: e.target.value,
+    }));
   };
 
-  const handleSubmit = async (e) => {
+  const onSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError('');
-
-    if (isRegister) {
-      if (!formData.name || !formData.email || !formData.password || !formData.collegeId || !formData.department) {
-        setError('Please fill in all fields.');
-        setLoading(false);
-        return;
-      }
-      const res = await register(
-        formData.name,
-        formData.email,
-        formData.password,
-        formData.collegeId,
-        formData.department,
-        formData.role
-      );
-      if (!res.success) {
-        setError(res.message || 'Registration failed.');
-      }
-    } else {
-      if (!formData.email || !formData.password) {
-        setError('Please enter both email and password.');
-        setLoading(false);
-        return;
-      }
-      const res = await login(formData.email, formData.password);
-      if (!res.success) {
-        setError(res.message || 'Invalid credentials.');
-      }
-    }
-    setLoading(false);
+    const userData = { email, password };
+    dispatch(loginUser(userData));
   };
 
   return (
-    <div style={{
-      display: 'flex',
-      minHeight: '100vh',
-      width: '100vw',
-      background: 'radial-gradient(circle at 10% 20%, rgb(13, 27, 42) 0%, rgb(27, 38, 59) 90%)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '24px',
-      position: 'relative',
-      overflow: 'hidden'
-    }}>
-      {/* Decorative Circles */}
-      <div style={{
-        position: 'absolute',
-        width: '600px',
-        height: '600px',
-        borderRadius: '50%',
-        background: 'rgba(0, 180, 216, 0.08)',
-        filter: 'blur(80px)',
-        top: '-10%',
-        left: '-10%',
-        pointerEvents: 'none'
-      }}></div>
-      <div style={{
-        position: 'absolute',
-        width: '500px',
-        height: '500px',
-        borderRadius: '50%',
-        background: 'rgba(65, 90, 119, 0.15)',
-        filter: 'blur(80px)',
-        bottom: '-10%',
-        right: '-10%',
-        pointerEvents: 'none'
-      }}></div>
-
-      <div className="glass" style={{
-        width: '100%',
-        maxWidth: '520px',
-        borderRadius: '24px',
-        padding: '48px',
-        boxShadow: '0 24px 64px rgba(0,0,0,0.4)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
-        background: 'rgba(13, 27, 42, 0.85)',
-        color: '#FFFFFF'
-      }}>
-        {/* Header Icon */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
-          <div style={{
-            width: '64px',
-            height: '64px',
-            background: 'linear-gradient(135deg, #00B4D8, #0077B6)',
-            borderRadius: '16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 8px 24px rgba(0, 180, 216, 0.3)'
-          }}>
-            <Sparkles size={32} color="#FFFFFF" />
-          </div>
-        </div>
-
-        <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-          <h1 style={{ color: '#FFFFFF', fontSize: '32px', fontWeight: '700', marginBottom: '8px', fontFamily: 'var(--font-headings)' }}>
-            {isRegister ? 'Create Account' : 'Welcome Back'}
-          </h1>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '15px' }}>
-            {isRegister ? 'Join Evanger college event portal' : 'Access your smart hub dashboard'}
-          </p>
-        </div>
-
-        {error && (
-          <div style={{
-            backgroundColor: 'rgba(231, 76, 60, 0.15)',
-            border: '1px solid var(--color-danger)',
-            color: '#FF6B6B',
-            padding: '12px 16px',
-            borderRadius: '12px',
-            fontSize: '14px',
-            marginBottom: '24px',
-            textAlign: 'center'
-          }}>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {isRegister && (
-            <div style={{ position: 'relative' }}>
-              <User size={18} style={{ position: 'absolute', left: '16px', top: '16px', color: '#778DA9' }} />
+    <div className="flex h-screen bg-brand-light">
+      {/* Left side - Form */}
+      <div className="w-full lg:w-1/2 flex flex-col justify-center px-8 lg:px-24">
+        <div className="max-w-md w-full mx-auto">
+          <h1 className="text-4xl font-bold tracking-tight mb-2">Evanger</h1>
+          <h2 className="text-2xl font-semibold mt-12 mb-2">Welcome Back</h2>
+          <p className="text-gray-500 mb-8">Access your academic ecosystem and manage your educational journey.</p>
+          
+          <form onSubmit={onSubmit}>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">University Email</label>
               <input
-                type="text"
-                name="name"
-                placeholder="Full Name"
-                value={formData.name}
-                onChange={handleChange}
-                style={{
-                  width: '100%',
-                  padding: '14px 16px 14px 48px',
-                  borderRadius: '12px',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  backgroundColor: 'rgba(255,255,255,0.05)',
-                  color: '#FFFFFF',
-                  fontSize: '14px'
-                }}
+                type="email"
+                className="w-full px-4 py-3 bg-brand-gray rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
+                placeholder="name@university.edu"
+                name="email"
+                value={email}
+                onChange={onChange}
+                required
               />
             </div>
-          )}
-
-          <div style={{ position: 'relative' }}>
-            <Mail size={18} style={{ position: 'absolute', left: '16px', top: '16px', color: '#778DA9' }} />
-            <input
-              type="email"
-              name="email"
-              placeholder="Email Address"
-              value={formData.email}
-              onChange={handleChange}
-              style={{
-                width: '100%',
-                padding: '14px 16px 14px 48px',
-                borderRadius: '12px',
-                border: '1px solid rgba(255,255,255,0.1)',
-                backgroundColor: 'rgba(255,255,255,0.05)',
-                color: '#FFFFFF',
-                fontSize: '14px'
-              }}
-            />
-          </div>
-
-          <div style={{ position: 'relative' }}>
-            <Lock size={18} style={{ position: 'absolute', left: '16px', top: '16px', color: '#778DA9' }} />
-            <input
-              type="password"
-              name="password"
-              placeholder="Password (min. 6 chars)"
-              value={formData.password}
-              onChange={handleChange}
-              style={{
-                width: '100%',
-                padding: '14px 16px 14px 48px',
-                borderRadius: '12px',
-                border: '1px solid rgba(255,255,255,0.1)',
-                backgroundColor: 'rgba(255,255,255,0.05)',
-                color: '#FFFFFF',
-                fontSize: '14px'
-              }}
-            />
-          </div>
-
-          {isRegister && (
-            <>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                <div style={{ position: 'relative' }}>
-                  <GraduationCap size={18} style={{ position: 'absolute', left: '16px', top: '16px', color: '#778DA9' }} />
-                  <input
-                    type="text"
-                    name="collegeId"
-                    placeholder="College ID"
-                    value={formData.collegeId}
-                    onChange={handleChange}
-                    style={{
-                      width: '100%',
-                      padding: '14px 16px 14px 48px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      backgroundColor: 'rgba(255,255,255,0.05)',
-                      color: '#FFFFFF',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
-                <div style={{ position: 'relative' }}>
-                  <Building2 size={18} style={{ position: 'absolute', left: '16px', top: '16px', color: '#778DA9' }} />
-                  <input
-                    type="text"
-                    name="department"
-                    placeholder="Department (e.g. CSE)"
-                    value={formData.department}
-                    onChange={handleChange}
-                    style={{
-                      width: '100%',
-                      padding: '14px 16px 14px 48px',
-                      borderRadius: '12px',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      backgroundColor: 'rgba(255,255,255,0.05)',
-                      color: '#FFFFFF',
-                      fontSize: '14px'
-                    }}
-                  />
-                </div>
+            
+            <div className="mb-6">
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-sm font-medium text-gray-700">Password</label>
+                <a href="#" className="text-sm font-medium hover:underline">Forgot?</a>
               </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '12px', color: '#778DA9', fontWeight: '600' }}>Select Account Role</label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, role: 'student' })}
-                    style={{
-                      padding: '12px',
-                      borderRadius: '10px',
-                      border: formData.role === 'student' ? '2px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.1)',
-                      backgroundColor: formData.role === 'student' ? 'rgba(0, 180, 216, 0.15)' : 'rgba(255,255,255,0.02)',
-                      color: '#FFFFFF',
-                      fontWeight: '600',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    Student
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, role: 'organizer' })}
-                    style={{
-                      padding: '12px',
-                      borderRadius: '10px',
-                      border: formData.role === 'organizer' ? '2px solid var(--color-accent)' : '1px solid rgba(255,255,255,0.1)',
-                      backgroundColor: formData.role === 'organizer' ? 'rgba(0, 180, 216, 0.15)' : 'rgba(255,255,255,0.02)',
-                      color: '#FFFFFF',
-                      fontWeight: '600',
-                      fontSize: '13px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                  >
-                    Organizer
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn btn-primary"
-            style={{
-              padding: '14px',
-              borderRadius: '12px',
-              fontWeight: '700',
-              fontSize: '15px',
-              marginTop: '10px'
-            }}
-          >
-            {loading ? 'Processing...' : isRegister ? 'Create Account' : 'Sign In'}
-          </button>
-        </form>
-
-        <div style={{ textAlign: 'center', marginTop: '28px', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '24px' }}>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '14px' }}>
-            {isRegister ? 'Already have an account?' : 'New to Evanger?'}
+              <input
+                type="password"
+                className="w-full px-4 py-3 bg-brand-gray rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-accent transition-all"
+                placeholder="••••••••"
+                name="password"
+                value={password}
+                onChange={onChange}
+                required
+              />
+            </div>
+            
             <button
-              onClick={() => {
-                setIsRegister(!isRegister);
-                setError('');
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--color-accent)',
-                marginLeft: '8px',
-                fontWeight: '600',
-                cursor: 'pointer',
-                fontSize: '14px'
-              }}
+              type="submit"
+              className="w-full bg-white border border-gray-200 text-brand-dark py-3 rounded-xl font-medium shadow-sm hover:bg-gray-50 transition-all mb-8"
+              disabled={isLoading}
             >
-              {isRegister ? 'Sign In' : 'Register Now'}
+              {isLoading ? 'Signing In...' : 'Sign In'}
             </button>
-          </p>
+            
+            <div className="relative mb-8">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-200"></div>
+              </div>
+              <div className="relative flex justify-center text-xs text-gray-500 font-medium uppercase tracking-widest bg-brand-light px-4">
+                Or continue with
+              </div>
+            </div>
+            
+            <button type="button" className="w-full bg-white border border-gray-200 text-brand-dark py-3 rounded-xl font-medium shadow-sm flex items-center justify-center mb-4 hover:bg-gray-50 transition-all">
+              <span className="mr-2">G</span> Sign in with Google
+            </button>
+            
+            <button type="button" className="w-full bg-brand-dark text-white py-3 rounded-xl font-medium shadow-sm flex items-center justify-center mb-8 hover:bg-opacity-90 transition-all">
+              <span className="mr-2">🏛</span> Institutional SSO
+            </button>
+            
+            <p className="text-center text-sm font-medium">
+              New to the platform? <Link to="/register" className="font-bold hover:underline">Request Access</Link>
+            </p>
+          </form>
         </div>
+      </div>
+      
+      {/* Right side - Image & Quote */}
+      <div className="hidden lg:flex w-1/2 bg-brand-dark relative items-center justify-center p-12">
+         {/* Placeholder for architecture image */}
+         <div className="absolute inset-0 opacity-40 bg-cover bg-center" style={{backgroundImage: "url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80')"}}></div>
+         <div className="absolute inset-0 bg-gradient-to-t from-brand-dark via-transparent to-brand-dark opacity-80"></div>
+         
+         <div className="relative z-10 bg-brand-light p-10 rounded-3xl max-w-lg shadow-2xl">
+           <div className="text-4xl font-serif text-brand-dark mb-4">"</div>
+           <p className="text-xl font-medium italic text-brand-dark mb-6 leading-relaxed">
+             "Precision in management, excellence in academia. Evanger has redefined how we coordinate our departmental workflows."
+           </p>
+           <div className="flex items-center">
+             <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-800 font-bold mr-3">
+               DA
+             </div>
+             <div>
+               <p className="text-sm font-bold text-brand-dark">Dr. Alistair Vance</p>
+               <p className="text-xs text-gray-500">Dean of Academic Affairs</p>
+             </div>
+           </div>
+         </div>
       </div>
     </div>
   );
