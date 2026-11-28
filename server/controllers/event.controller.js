@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const { syncCommunityMembers } = require('../utils/community.service');
 
 // @desc    Get all events
 // @route   GET /api/events
@@ -55,6 +56,13 @@ exports.createEvent = async (req, res, next) => {
     }
 
     const event = await Event.create(req.body);
+
+    // Auto-create dedicated event community, default channels, and add organizer
+    try {
+      await syncCommunityMembers(event._id, req.app.get('io'));
+    } catch (commErr) {
+      console.error('Failed to auto-create event community:', commErr);
+    }
 
     res.status(201).json({
       success: true,
@@ -224,6 +232,13 @@ exports.registerForEvent = async (req, res, next) => {
       // Increment registeredCount
       event.registeredCount += 1;
       await event.save();
+
+      // Add registered participant to this event's community chat immediately
+      try {
+        await syncCommunityMembers(event._id, req.app.get('io'));
+      } catch (commErr) {
+        console.error('Failed to add participant to community:', commErr);
+      }
 
       // Send Email
       await sendTicketEmail({

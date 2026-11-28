@@ -92,7 +92,11 @@ exports.scanTicket = async (req, res, next) => {
         certId, 
         eventInfo.certificateTemplate,
         registration.teamName,
-        role
+        role,
+        {
+          date: eventInfo.date,
+          venue: eventInfo.venue
+        }
       );
       
       await Certificate.create({

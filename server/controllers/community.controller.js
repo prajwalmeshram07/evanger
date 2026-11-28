@@ -1,138 +1,255 @@
-const Message = require('../models/Message');
+const Community = require('../models/Community');
+const Channel = require('../models/Channel');
+const CommunityMessage = require('../models/CommunityMessage');
 const Event = require('../models/Event');
+const EventVolunteer = require('../models/EventVolunteer');
 const Registration = require('../models/Registration');
-const Waitlist = require('../models/Waitlist');
+const {
+  getUserEventChatRole,
+  ensureEventCommunity,
+  syncCommunityMembers,
+} = require('../utils/community.service');
 
-// Middleware helper or inline logic to verify access to event community
-const verifyCommunityAccess = async (eventId, userId, role) => {
-  if (role === 'admin') return true;
-
-  const event = await Event.findById(eventId);
-  if (!event) return false;
-
-  // Organizer access
-  if (event.organizer.toString() === userId.toString()) return true;
-
-  const EventVolunteer = require('../models/EventVolunteer');
-  const isVol = await EventVolunteer.findOne({ eventId, userId });
-  if (isVol) return true; // Volunteer access
-
-  // Student access - Must be registered or waitlisted
-  if (role === 'student') {
-    const isRegistered = await Registration.exists({ event: eventId, student: userId });
-    if (isRegistered) return true;
-
-    const isWaitlisted = await Waitlist.exists({ eventId: eventId, userId: userId });
-    if (isWaitlisted) return true;
-  }
-
-  return false;
-};
-
-// @desc    Get messages for an event
-// @route   GET /api/community/:eventId/messages
+// @desc    Get ONLY the events the current user is part of (Organizer, Volunteer, or Registered Participant)
+// @route   GET /api/community/my-events
 // @access  Private
-exports.getMessages = async (req, res) => {
+exports.getMyChatEvents = async (req, res) => {
   try {
-    const { eventId } = req.params;
-    
-    const hasAccess = await verifyCommunityAccess(eventId, req.user.id, req.user.role);
-    if (!hasAccess) {
-      return res.status(403).json({ success: false, message: 'Not authorized to access this community channel' });
+    const userId = req.user.id;
+
+    const [organizedEvents, volunteerRecords, registrationRecords] = await Promise.all([
+      Event.find({ organizer: userId }).select('title category date venue status organizer').lean(),
+      EventVolunteer.find({ userId })
+        .populate('eventId', 'title category date venue status organizer')
+        .lean(),
+      Registration.find({ student: userId, registrationStatus: 'registered' })
+        .populate('event', 'title category date venue status organizer')
+        .lean(),
+    ]);
+
+    const eventMap = new Map();
+
+    // 1. Organized events
+    for (const ev of organizedEvents) {
+      if (!ev) continue;
+      eventMap.set(String(ev._id), { ...ev, myCommunityRole: 'organizer' });
     }
 
-    const messages = await Message.find({ eventId })
-      .populate('senderId', 'name role')
-      .sort('createdAt');
-      
-    const event = await Event.findById(eventId);
-    const EventVolunteer = require('../models/EventVolunteer');
-    const volunteers = await EventVolunteer.find({ eventId });
-    const volunteerIds = volunteers.map(v => v.userId.toString());
-
-    const formattedMessages = messages.map(msg => {
-      let role = msg.senderId.role;
-      if (role === 'student' && volunteerIds.includes(msg.senderId._id.toString())) {
-        role = 'volunteer';
+    // 2. Volunteer events
+    for (const vol of volunteerRecords) {
+      const ev = vol.eventId;
+      if (!ev) continue;
+      const key = String(ev._id);
+      if (!eventMap.has(key)) {
+        eventMap.set(key, { ...ev, myCommunityRole: 'volunteer' });
       }
+    }
+
+    // 3. Registered participant events
+    for (const reg of registrationRecords) {
+      const ev = reg.event;
+      if (!ev) continue;
+      const key = String(ev._id);
+      if (!eventMap.has(key)) {
+        eventMap.set(key, { ...ev, myCommunityRole: 'participant' });
+      }
+    }
+
+    const myEvents = Array.from(eventMap.values());
+
+    // Ensure communities exist for these events
+    await Promise.all(myEvents.map((ev) => ensureEventCommunity(ev._id)));
+
+    res.status(200).json({ success: true, count: myEvents.length, data: myEvents });
+  } catch (error) {
+    res.status(500).json({ message: 'Error loading community events', error: error.message });
+  }
+};
+
+// @desc    Get or auto-create community for an event (STRICT event membership required)
+// @route   GET /api/community/event/:eventId
+// @access  Private
+exports.getEventCommunity = async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const event = await Event.findById(eventId).select('_id title organizer').lean();
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    const userRoleInEvent = await getUserEventChatRole(eventId, req.user.id);
+    if (!userRoleInEvent) {
+      return res.status(403).json({
+        message: 'Access denied: You are not an organizer, volunteer, or registered participant of this event.',
+      });
+    }
+
+    const community = await syncCommunityMembers(eventId);
+
+    res.status(200).json({
+      ...community,
+      myCommunityRole: userRoleInEvent,
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching community', error: error.message });
+  }
+};
+
+// @desc    Get all channels in a community (STRICT event membership required)
+// @route   GET /api/community/:communityId/channels
+// @access  Private
+exports.getCommunityChannels = async (req, res) => {
+  try {
+    const { communityId } = req.params;
+    const community = await Community.findById(communityId).select('eventId').lean();
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    const userRoleInEvent = await getUserEventChatRole(community.eventId, req.user.id);
+    if (!userRoleInEvent) {
+      return res.status(403).json({
+        message: 'Access denied: You cannot view channels for another event.',
+      });
+    }
+
+    const channels = await Channel.find({ communityId }).sort({ category: 1, name: 1 });
+    res.status(200).json(channels);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching channels', error: error.message });
+  }
+};
+
+// @desc    Get messages for a specific channel (STRICT event membership required)
+// @route   GET /api/community/channels/:channelId/messages
+// @access  Private
+exports.getChannelMessages = async (req, res) => {
+  try {
+    const { channelId } = req.params;
+    const channel = await Channel.findById(channelId).select('communityId').lean();
+    if (!channel) {
+      return res.status(404).json({ message: 'Channel not found' });
+    }
+
+    const community = await Community.findById(channel.communityId).select('eventId members').lean();
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    const userRoleInEvent = await getUserEventChatRole(community.eventId, req.user.id);
+    if (!userRoleInEvent) {
+      return res.status(403).json({
+        message: 'Access denied: You cannot view messages for another event.',
+      });
+    }
+
+    const memberRoleMap = new Map(
+      (community.members || []).map((m) => [String(m.userId), m.communityRole])
+    );
+
+    const messages = await CommunityMessage.find({ channelId })
+      .populate('senderId', 'name profilePicture role')
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const enriched = messages.map((m) => {
+      const sid = m.senderId?._id ? String(m.senderId._id) : String(m.senderId);
       return {
-        _id: msg._id,
-        text: msg.text,
-        createdAt: msg.createdAt,
-        senderId: {
-          _id: msg.senderId._id,
-          name: msg.senderId.name,
-          role: role
-        }
+        ...m,
+        senderCommunityRole: memberRoleMap.get(sid) || 'participant',
       };
     });
 
-    res.status(200).json({ success: true, count: formattedMessages.length, data: formattedMessages });
+    res.status(200).json(enriched);
   } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    res.status(500).json({ message: 'Error fetching messages', error: error.message });
   }
 };
 
-// @desc    Send a message to an event channel
-// @route   POST /api/community/:eventId/messages
+// @desc    Send & persist a message in a channel (STRICT event membership required)
+// @route   POST /api/community/channels/:channelId/messages
 // @access  Private
-exports.sendMessage = async (req, res) => {
+exports.postChannelMessage = async (req, res) => {
   try {
-    const { eventId } = req.params;
+    const { channelId } = req.params;
     const { text } = req.body;
 
-    if (!text || text.trim() === '') {
-      return res.status(400).json({ success: false, message: 'Message text cannot be empty' });
+    if (!text || !text.trim()) {
+      return res.status(400).json({ message: 'Message text is required' });
     }
 
-    const hasAccess = await verifyCommunityAccess(eventId, req.user.id, req.user.role);
-    if (!hasAccess) {
-      return res.status(403).json({ success: false, message: 'Not authorized to send messages in this community channel' });
+    const channel = await Channel.findById(channelId).select('communityId').lean();
+    if (!channel) {
+      return res.status(404).json({ message: 'Channel not found' });
     }
 
-    const message = await Message.create({
-      eventId,
+    const community = await Community.findById(channel.communityId).select('eventId').lean();
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
+    }
+
+    const userRoleInEvent = await getUserEventChatRole(community.eventId, req.user.id);
+    if (!userRoleInEvent) {
+      return res.status(403).json({
+        message: 'Access denied: You cannot send messages in another event.',
+      });
+    }
+
+    const created = await CommunityMessage.create({
+      channelId,
       senderId: req.user.id,
-      text: text.trim()
+      text: text.trim(),
     });
 
-    // Populate sender info before returning
-    await message.populate('senderId', 'name role');
+    await created.populate('senderId', 'name profilePicture role');
 
-    res.status(201).json({ success: true, data: message });
+    const payload = {
+      ...created.toObject(),
+      senderCommunityRole: userRoleInEvent,
+    };
+
+    const io = req.app.get('io');
+    if (io) {
+      io.to(String(channelId)).emit('receive_message', payload);
+    }
+
+    res.status(201).json(payload);
   } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    res.status(500).json({ message: 'Error sending message', error: error.message });
   }
 };
 
-// @desc    Get channels (Events) for the current user
-// @route   GET /api/community/channels
+// @desc    Create a new channel (ONLY the event's Organizer)
+// @route   POST /api/community/:communityId/channels
 // @access  Private
-exports.getMyChannels = async (req, res) => {
+exports.createChannel = async (req, res) => {
   try {
-    const userId = req.user.id;
-    const role = req.user.role;
-    let events = [];
+    const { communityId } = req.params;
+    const { name, type, category, isPrivate, allowedUsers } = req.body;
 
-    if (role === 'admin') {
-      events = await Event.find().select('title category');
-    } else if (role === 'organizer') {
-      events = await Event.find({ organizer: userId }).select('title category');
-    } else if (role === 'student') {
-      // Find events where student is registered or waitlisted
-      const registrations = await Registration.find({ student: userId }).select('event');
-      const waitlists = await Waitlist.find({ userId: userId }).select('eventId');
-      
-      const eventIds = [
-        ...registrations.map(r => r.event),
-        ...waitlists.map(w => w.eventId)
-      ];
-
-      events = await Event.find({ _id: { $in: eventIds } }).select('title category');
+    const community = await Community.findById(communityId).select('eventId').lean();
+    if (!community) {
+      return res.status(404).json({ message: 'Community not found' });
     }
 
-    res.status(200).json({ success: true, count: events.length, data: events });
+    const userRoleInEvent = await getUserEventChatRole(community.eventId, req.user.id);
+    if (userRoleInEvent !== 'organizer') {
+      return res.status(403).json({
+        message: 'Only this event’s organizer can create channels in this community.',
+      });
+    }
+
+    const newChannel = await Channel.create({
+      communityId,
+      name,
+      type,
+      category,
+      isPrivate,
+      allowedUsers,
+    });
+
+    res.status(201).json(newChannel);
   } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
+    res.status(500).json({ message: 'Error creating channel', error: error.message });
   }
 };

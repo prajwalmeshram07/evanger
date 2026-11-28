@@ -93,6 +93,7 @@ exports.getTicket = async (req, res, next) => {
 const { generateTicketQR } = require('../utils/qr.service');
 const { sendTicketEmail } = require('../utils/email.service');
 const { sendNotification } = require('../utils/notification.service');
+const { syncCommunityMembers } = require('../utils/community.service');
 
 // @desc    Cancel registration and auto-promote waitlist
 // @route   DELETE /api/registrations/:id/cancel
@@ -178,6 +179,13 @@ exports.cancelRegistration = async (req, res, next) => {
 
       // Remove from waitlist
       await Waitlist.findByIdAndDelete(nextWaitlist._id);
+    }
+
+    // Sync community members (remove cancelled user if not volunteer/organizer, add promoted user)
+    try {
+      await syncCommunityMembers(event._id, req.app.get('io'));
+    } catch (commErr) {
+      console.error('Failed to sync community on registration cancellation:', commErr);
     }
 
     res.status(200).json({ success: true, message: 'Registration cancelled successfully' });

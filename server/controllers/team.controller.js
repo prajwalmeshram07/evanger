@@ -150,6 +150,14 @@ exports.approveTeamInvitation = async (req, res, next) => {
           });
         }
       }
+
+      // Add all confirmed team participants to this event's community chat
+      try {
+        const { syncCommunityMembers } = require('../utils/community.service');
+        await syncCommunityMembers(team.eventId._id, req.app.get('io'));
+      } catch (commErr) {
+        console.error('Failed to add team members to community:', commErr);
+      }
     }
 
     res.status(200).json({ success: true, message: 'Invitation approved successfully.' });

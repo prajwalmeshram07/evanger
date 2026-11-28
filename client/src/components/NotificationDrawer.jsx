@@ -55,14 +55,14 @@ const NotificationDrawer = () => {
       {/* Slide-out Drawer */}
       <div 
         ref={drawerRef}
-        className="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[#FAF9F6] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out border-l border-[#E8E4D9]"
+        className="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[#FAF9F6] dark:bg-[#08160d] shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out border-l border-[#E8E4D9] dark:border-[#1b3625] animate-ev-dropdown"
       >
-        <div className="p-5 border-b border-[#E8E4D9] bg-white flex justify-between items-center">
+        <div className="p-5 border-b border-[#E8E4D9] dark:border-[#1b3625] bg-white dark:bg-[#0c1d13] flex justify-between items-center">
           <div>
-            <h2 className="text-xl font-bold text-[#2C362B] flex items-center">
+            <h2 className="text-xl font-bold text-[#2C362B] dark:text-[#eef5ef] flex items-center">
               Notifications
               {unreadCount > 0 && (
-                <span className="ml-3 bg-[#2C362B] text-[#FAF9F6] text-xs font-bold px-2 py-1 rounded-full">
+                <span className="ml-3 bg-[#2C362B] dark:bg-[#a8e86b] text-[#FAF9F6] dark:text-[#07140c] text-xs font-bold px-2 py-1 rounded-full">
                   {unreadCount} New
                 </span>
               )}

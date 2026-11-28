@@ -4,6 +4,7 @@ const Event = require('../models/Event');
 const { generateTicketQR } = require('./qr.service');
 const { sendTicketEmail } = require('./email.service');
 const { sendNotification } = require('./notification.service');
+const { syncCommunityMembers } = require('./community.service');
 
 // Auto-Promote Waitlist Logic
 // Checks if any waitlisted entry can be promoted based on available capacity
@@ -136,6 +137,7 @@ exports.processWaitlistPromotion = async (eventId, io) => {
     }
 
     await event.save();
+    await syncCommunityMembers(eventId, io);
   } catch (error) {
     console.error('Waitlist promotion error:', error);
   }

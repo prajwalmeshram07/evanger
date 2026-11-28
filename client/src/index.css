@@ -1,18 +1,494 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-brand-dark: #1a221b;
-  --color-brand-light: #f4f3f0;
-  --color-brand-accent: #475b4b;
-  --color-brand-gray: #e8e6e1;
+  --color-brand-dark: #0b2113;
+  --color-brand-forest: #12311d;
+  --color-brand-light: #f7f6f1;
+  --color-brand-accent: #477c32;
+  --color-brand-lime: #a8e86b;
+  --color-brand-gray: #ebe9e1;
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
   --radius-3xl: 2rem;
-  --font-sans: 'Inter', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply font-sans bg-brand-light text-brand-dark antialiased;
+    @apply font-sans bg-brand-light text-[#111c14] antialiased;
+    overflow-x: hidden;
+    transition: background-color 260ms ease, color 220ms ease;
+  }
+
+  html.dark body {
+    background-color: #07140c;
+    color: #eef5ef;
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Smooth GPU-accelerated motion keyframes */
+@keyframes evPageEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes evCardRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes evModalIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes evDropdownIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes evBackdropIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes evFloatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0);
+  }
+}
+
+@keyframes evCubeSpin {
+  0% {
+    transform: rotateX(-20deg) rotateY(0deg) rotateZ(6deg);
+  }
+  50% {
+    transform: rotateX(16deg) rotateY(180deg) rotateZ(-6deg);
+  }
+  100% {
+    transform: rotateX(-20deg) rotateY(360deg) rotateZ(6deg);
+  }
+}
+
+@keyframes evOrbitSpin {
+  0% {
+    transform: rotateX(70deg) rotateY(-18deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(70deg) rotateY(-18deg) rotateZ(360deg);
+  }
+}
+
+@keyframes evOrbitSpinAlt {
+  0% {
+    transform: rotateX(62deg) rotateY(28deg) rotateZ(360deg);
+  }
+  100% {
+    transform: rotateX(62deg) rotateY(28deg) rotateZ(0deg);
+  }
+}
+
+@keyframes evShimmerSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+@keyframes evPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(168, 232, 107, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(168, 232, 107, 0);
+  }
+}
+
+.animate-ev-page {
+  animation: evPageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ev-rise {
+  animation: evCardRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ev-modal {
+  animation: evModalIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ev-dropdown {
+  animation: evDropdownIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ev-backdrop {
+  animation: evBackdropIn 0.22s ease-out both;
+}
+
+.animate-ev-float {
+  animation: evFloatSlow 4.8s ease-in-out infinite;
+}
+
+.animate-ev-pulse-glow {
+  animation: evPulseGlow 2.4s ease-in-out infinite;
+}
+
+.ev-stagger-1 { animation-delay: 40ms; }
+.ev-stagger-2 { animation-delay: 90ms; }
+.ev-stagger-3 { animation-delay: 140ms; }
+.ev-stagger-4 { animation-delay: 190ms; }
+.ev-stagger-5 { animation-delay: 240ms; }
+.ev-stagger-6 { animation-delay: 290ms; }
+
+/* 3D Perspective & Cube Primitives */
+.ev-perspective {
+  perspective: 1000px;
+}
+
+.ev-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.ev-backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.ev-cube-spin {
+  transform-style: preserve-3d;
+  animation: evCubeSpin 16s linear infinite;
+}
+
+.ev-cube-spin-fast {
+  transform-style: preserve-3d;
+  animation: evCubeSpin 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ev-orbit-ring {
+  transform-style: preserve-3d;
+  animation: evOrbitSpin 11s linear infinite;
+}
+
+.ev-orbit-ring-alt {
+  transform-style: preserve-3d;
+  animation: evOrbitSpinAlt 14s linear infinite;
+}
+
+.ev-shimmer-hover {
+  position: relative;
+  overflow: hidden;
+}
+
+.ev-shimmer-hover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.ev-shimmer-hover:hover::after {
+  animation: evShimmerSweep 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 28, 20, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 28, 20, 0.28);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(168, 232, 107, 0.22);
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(168, 232, 107, 0.38);
+}
+
+/* ==========================================================================
+   EVANGER DARK MODE SYSTEM (Reference: Deep Obsidian Emerald + Lime Glow)
+   Placed in @layer base so explicit Tailwind `dark:...` utilities always win.
+   ========================================================================== */
+@layer base {
+  /* Page Shells & Primary Card Surfaces */
+  html.dark .bg-brand-light,
+  html.dark .bg-\[\#f7f6f1\],
+  html.dark .bg-\[\#FAF9F6\],
+  html.dark .bg-\[\#fcfbf9\] {
+    background-color: #07140c;
+  }
+
+  html.dark .bg-white {
+    background-color: #0c1d13;
+  }
+
+  html.dark .bg-white\/95,
+  html.dark .bg-white\/90 {
+    background-color: rgba(12, 29, 19, 0.94);
+  }
+
+  html.dark .bg-white\/80,
+  html.dark .bg-white\/70 {
+    background-color: rgba(16, 37, 24, 0.85);
+  }
+
+  /* Nested Cards, Chips & Subtle Surfaces */
+  html.dark .bg-\[\#f7f8f3\],
+  html.dark .bg-\[\#f6f5f0\],
+  html.dark .bg-\[\#f3f5ee\],
+  html.dark .bg-\[\#f3f2ec\],
+  html.dark .bg-\[\#f2f0e8\],
+  html.dark .bg-\[\#f0efe8\],
+  html.dark .bg-\[\#eceae2\],
+  html.dark .bg-gray-50,
+  html.dark .bg-gray-100 {
+    background-color: #12281b;
+  }
+
+  html.dark .hover\:bg-\[\#f7f6f1\]:hover,
+  html.dark .hover\:bg-\[\#f4f7ef\]:hover,
+  html.dark .hover\:bg-\[\#f2f0e8\]:hover,
+  html.dark .hover\:bg-\[\#f0efe8\]:hover,
+  html.dark .hover\:bg-\[\#eae8df\]:hover,
+  html.dark .hover\:bg-\[\#e5e3da\]:hover,
+  html.dark .hover\:bg-gray-100:hover,
+  html.dark .hover\:bg-gray-200:hover {
+    background-color: #173423;
+  }
+
+  /* Soft Lime / Emerald Badges & Tinted Surfaces */
+  html.dark .bg-\[\#edf6df\],
+  html.dark .bg-\[\#e6f5d5\],
+  html.dark .bg-\[\#f1f8e7\],
+  html.dark .bg-\[\#f1f8e9\],
+  html.dark .bg-\[\#dff0c8\],
+  html.dark .bg-\[\#eaf4dc\] {
+    background-color: rgba(168, 232, 107, 0.14);
+  }
+
+  html.dark .hover\:bg-\[\#dff0c8\]:hover,
+  html.dark .hover\:bg-\[\#d7edc0\]:hover,
+  html.dark .hover\:bg-\[\#eaf4dc\]:hover,
+  html.dark .hover\:bg-\[\#e3f2ce\]:hover {
+    background-color: rgba(168, 232, 107, 0.24);
+  }
+
+  /* Crisp Emerald Borders */
+  html.dark .border-\[\#ebe9e1\],
+  html.dark .border-\[\#e8e6dd\],
+  html.dark .border-\[\#e7e5dc\],
+  html.dark .border-\[\#e6e4db\],
+  html.dark .border-\[\#e5e3da\],
+  html.dark .border-\[\#e3e1d8\],
+  html.dark .border-\[\#d8d5ca\],
+  html.dark .border-\[\#f0eee6\],
+  html.dark .border-\[\#E8E4D9\],
+  html.dark .border-\[\#e5ebd9\],
+  html.dark .border-gray-100,
+  html.dark .border-gray-200,
+  html.dark .divide-\[\#E8E4D9\] > :not(:last-child),
+  html.dark .divide-gray-100 > :not(:last-child),
+  html.dark .divide-gray-200 > :not(:last-child) {
+    border-color: #1b3625;
+  }
+
+  html.dark .border-\[\#cde7b0\],
+  html.dark .border-\[\#b8e688\] {
+    border-color: rgba(168, 232, 107, 0.38);
+  }
+
+  /* Primary & Secondary Typography */
+  html.dark .text-\[\#111c14\],
+  html.dark .text-brand-dark,
+  html.dark .text-\[\#2C362B\],
+  html.dark .text-\[\#1f3325\],
+  html.dark .text-\[\#263329\],
+  html.dark .text-gray-900,
+  html.dark .text-gray-800 {
+    color: #eef5ef;
+  }
+
+  html.dark .text-\[\#3c4a3f\],
+  html.dark .text-\[\#3a493e\],
+  html.dark .text-\[\#4a574d\],
+  html.dark .text-\[\#536056\],
+  html.dark .text-\[\#59655c\],
+  html.dark .text-\[\#5d6960\],
+  html.dark .text-\[\#5a665d\],
+  html.dark .text-\[\#2b3b2f\],
+  html.dark .text-gray-700,
+  html.dark .text-gray-600 {
+    color: #b5cbbd;
+  }
+
+  html.dark .text-\[\#68756b\],
+  html.dark .text-\[\#6a776d\],
+  html.dark .text-\[\#6b776d\],
+  html.dark .text-\[\#6c776e\],
+  html.dark .text-\[\#8a968c\],
+  html.dark .text-gray-500,
+  html.dark .text-gray-400 {
+    color: #88a492;
+  }
+
+  /* Lime Green Accent Text */
+  html.dark .text-\[\#286313\],
+  html.dark .text-\[\#1c4b14\],
+  html.dark .text-\[\#2c5c19\],
+  html.dark .text-\[\#2a5c14\],
+  html.dark .text-\[\#3e8c22\],
+  html.dark .text-\[\#439c25\],
+  html.dark .text-\[\#47a426\],
+  html.dark .text-\[\#8A9A86\] {
+    color: #a8e86b;
+  }
+
+  /* Primary Action Buttons (Dark Forest -> Glowing Lime like Reference) */
+  html.dark button.bg-\[\#0b2113\],
+  html.dark a.bg-\[\#0b2113\],
+  html.dark button.bg-brand-dark,
+  html.dark a.bg-brand-dark,
+  html.dark button.bg-\[\#3d7a22\],
+  html.dark a.bg-\[\#3d7a22\] {
+    background-color: #a8e86b;
+    color: #07140c;
+    box-shadow: 0 6px 20px rgba(168, 232, 107, 0.22);
+  }
+
+  html.dark button.bg-\[\#0b2113\]:hover,
+  html.dark a.bg-\[\#0b2113\]:hover,
+  html.dark button.bg-brand-dark:hover,
+  html.dark a.bg-brand-dark:hover,
+  html.dark button.bg-\[\#3d7a22\]:hover,
+  html.dark a.bg-\[\#3d7a22\]:hover {
+    background-color: #baf081;
+  }
+
+  html.dark button.bg-\[\#0b2113\] svg,
+  html.dark a.bg-\[\#0b2113\] svg {
+    color: #07140c;
+  }
+
+  /* Keep Dark Circular Badges/Scroll-Top Button Dark Emerald */
+  html.dark button[aria-label="Scroll to top"] {
+    background-color: #0e2416;
+    color: #a8e86b;
+    border-color: rgba(168, 232, 107, 0.4);
+  }
+
+  /* Dark Card Containers that use #0b2113 */
+  html.dark div.bg-\[\#0b2113\],
+  html.dark div.bg-\[\#0c2415\],
+  html.dark div.bg-\[\#0d2215\] {
+    border: 1px solid #1d3c28;
+  }
+
+  /* Form Controls in Dark Mode */
+  html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  html.dark select,
+  html.dark textarea {
+    background-color: #0e2216;
+    border-color: #21422d;
+    color: #eef5ef;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #6b8775;
+  }
+
+  /* Tables */
+  html.dark thead,
+  html.dark th {
+    background-color: #102518;
+    color: #9ab5a3;
+  }
+
+  html.dark tbody tr:hover {
+    background-color: rgba(168, 232, 107, 0.04);
+  }
+
+  /* Keep QR codes scannable with white quiet zone */
+  html.dark img[alt*="QR"] {
+    background-color: #ffffff;
+    padding: 6px;
+    border-radius: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ev-page,
+  .animate-ev-rise,
+  .animate-ev-modal,
+  .animate-ev-dropdown,
+  .animate-ev-backdrop,
+  .animate-ev-float,
+  .animate-ev-pulse-glow,
+  .ev-cube-spin,
+  .ev-cube-spin-fast,
+  .ev-orbit-ring,
+  .ev-orbit-ring-alt {
+    animation: none !important;
   }
 }

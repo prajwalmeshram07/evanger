@@ -3,6 +3,7 @@ const Event = require('../models/Event');
 const User = require('../models/User');
 const { sendNotification } = require('../utils/notification.service');
 const VolunteerScanLog = require('../models/VolunteerScanLog');
+const { syncCommunityMembers } = require('../utils/community.service');
 
 // @desc    Assign a volunteer to an event
 // @route   POST /api/volunteers/event/:eventId
@@ -41,6 +42,13 @@ exports.assignVolunteer = async (req, res) => {
     });
 
     await volunteer.populate('userId', 'name email collegeId department');
+
+    // Immediately add assigned volunteer to this event's community chat
+    try {
+      await syncCommunityMembers(req.params.eventId, req.app.get('io'));
+    } catch (commErr) {
+      console.error('Failed to add volunteer to community:', commErr);
+    }
 
     // Send Notification
     await sendNotification(req.app.get('io'), {
@@ -133,6 +141,13 @@ exports.removeVolunteer = async (req, res) => {
     }
 
     await volunteer.deleteOne();
+
+    // Sync community membership when volunteer is removed
+    try {
+      await syncCommunityMembers(event._id, req.app.get('io'));
+    } catch (commErr) {
+      console.error('Failed to sync community after volunteer removal:', commErr);
+    }
 
     // Send Notification
     await sendNotification(req.app.get('io'), {
