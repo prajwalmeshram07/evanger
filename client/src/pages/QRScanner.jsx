@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import DashboardLayout from '../layouts/DashboardLayout';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { useParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import axios from 'axios';
 import HeroBanner from '../components/HeroBanner';
 import EventThumbnail from '../components/EventThumbnail';
+import FastQRScanner from '../components/FastQRScanner';
 import { IconQR, IconCalendar, IconMapPin, IconClock } from '../components/Icons';
 
 const QRScanner = () => {
@@ -15,7 +15,7 @@ const QRScanner = () => {
   const [recentScans, setRecentScans] = useState([]);
   const [scanResult, setScanResult] = useState(null);
   const [manualQrInput, setManualQrInput] = useState('');
-  const [isScanning, setIsScanning] = useState(false);
+  const [cameraError, setCameraError] = useState('');
   const scannerRef = useRef(null);
 
   const authHeaders = () => ({
@@ -24,79 +24,40 @@ const QRScanner = () => {
     },
   });
 
-  const loadContextAndScans = async () => {
-    try {
-      const evRes = await axios.get(`http://localhost:5000/api/events/${eventId}`);
-      setEventInfo(evRes.data.data);
-    } catch (err) {
-      console.error(err);
-    }
-
-    // Load real scan logs if organizer/admin
-    if (user?.role !== 'student') {
-      try {
-        const scansRes = await axios.get(
-          `http://localhost:5000/api/volunteers/event/${eventId}/scans`,
-          authHeaders()
-        );
-        const mapped = (scansRes.data.data || []).map((log) => ({
-          id: log._id,
-          studentName: log.studentId?.name || 'Attendee',
-          ticketNumber: log.studentId?.collegeId || log.attendanceId?.slice(-6) || 'Verified',
-          scannedAt: log.scanTime || log.createdAt,
-          status: 'Marked Present',
-        }));
-        if (mapped.length > 0) setRecentScans(mapped);
-      } catch {
-        // ignore if unavailable
-      }
-    }
-  };
-
   useEffect(() => {
-    loadContextAndScans();
-    scannerRef.current = new Html5Qrcode('reader');
+    let active = true;
+    const init = async () => {
+      try {
+        const evRes = await axios.get(`http://localhost:5000/api/events/${eventId}`);
+        if (active) setEventInfo(evRes.data.data);
+      } catch (err) {
+        console.error(err);
+      }
 
-    return () => {
-      if (scannerRef.current) {
+      if (user?.role !== 'student') {
         try {
-          scannerRef.current.stop().catch(() => {});
+          const scansRes = await axios.get(
+            `http://localhost:5000/api/volunteers/event/${eventId}/scans`,
+            authHeaders()
+          );
+          const mapped = (scansRes.data.data || []).map((log) => ({
+            id: log._id,
+            studentName: log.studentId?.name || 'Attendee',
+            ticketNumber: log.studentId?.collegeId || log.attendanceId?.slice(-6) || 'Verified',
+            scannedAt: log.scanTime || log.createdAt,
+            status: 'Marked Present',
+          }));
+          if (active && mapped.length > 0) setRecentScans(mapped);
         } catch {
-          // ignore
+          // ignore if unavailable
         }
       }
     };
+    init();
+    return () => {
+      active = false;
+    };
   }, [eventId]);
-
-  const startCamera = async () => {
-    try {
-      await scannerRef.current.start(
-        { facingMode: 'environment' },
-        {
-          fps: 20,
-          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-        },
-        onScanSuccess,
-        () => {}
-      );
-      setIsScanning(true);
-    } catch (err) {
-      console.error('Failed to start camera', err);
-      alert('Failed to start camera. Please ensure camera permissions are granted.');
-    }
-  };
-
-  const stopCamera = async () => {
-    try {
-      if (scannerRef.current) {
-        await scannerRef.current.stop();
-      }
-    } catch (err) {
-      console.error('Failed to stop camera', err);
-    } finally {
-      setIsScanning(false);
-    }
-  };
 
   const processQrPayload = async (decodedText) => {
     try {
@@ -137,21 +98,9 @@ const QRScanner = () => {
     }
   };
 
-  const onScanSuccess = async (decodedText) => {
-    stopCamera();
-    await processQrPayload(decodedText);
-  };
-
-  const handleManualSubmit = async (e) => {
-    e.preventDefault();
-    if (!manualQrInput.trim()) return;
-    await processQrPayload(manualQrInput.trim());
-    setManualQrInput('');
-  };
-
   const resumeScanning = () => {
     setScanResult(null);
-    startCamera();
+    scannerRef.current?.startCamera();
   };
 
   return (
@@ -168,38 +117,20 @@ const QRScanner = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Left: Camera Card */}
           <div className="bg-white border border-[#ebe9e1] rounded-2xl p-6 shadow-[0_2px_12px_rgba(11,33,19,0.04)] flex flex-col">
-            <div className="w-full rounded-2xl overflow-hidden border border-[#dce4d3] min-h-[280px] flex items-center justify-center bg-[#0b2113] mb-5 relative">
-              {!isScanning && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 pointer-events-none z-10">
-                  <div className="relative w-36 h-36 flex items-center justify-center">
-                    <span className="absolute top-0 left-0 w-7 h-7 border-t-[3px] border-l-[3px] border-[#a8e86b] rounded-tl-xl" />
-                    <span className="absolute top-0 right-0 w-7 h-7 border-t-[3px] border-r-[3px] border-[#a8e86b] rounded-tr-xl" />
-                    <span className="absolute bottom-0 left-0 w-7 h-7 border-b-[3px] border-l-[3px] border-[#a8e86b] rounded-bl-xl" />
-                    <span className="absolute bottom-0 right-0 w-7 h-7 border-b-[3px] border-r-[3px] border-[#a8e86b] rounded-br-xl" />
-                    <IconQR className="w-16 h-16 text-white/35" />
-                  </div>
-                  <p className="text-xs font-semibold text-[#a5bcae] mt-4">Camera is off</p>
-                </div>
-              )}
-              <div id="reader" className="w-full h-full" />
-            </div>
+            <FastQRScanner
+              ref={scannerRef}
+              minHeightClass="min-h-[280px]"
+              idleHint="Camera is off"
+              startButtonLabel="📷 Start Camera"
+              uploadButtonLabel="Upload QR"
+              onError={setCameraError}
+              onScan={(decodedText) => processQrPayload(decodedText)}
+            />
 
-            {!isScanning ? (
-              <button
-                type="button"
-                onClick={startCamera}
-                className="w-full bg-[#0b2113] hover:bg-[#143520] text-white px-5 py-3.5 rounded-xl text-xs font-bold transition-colors shadow-sm"
-              >
-                📷 Start Camera
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="w-full bg-red-600 hover:bg-red-700 text-white px-5 py-3.5 rounded-xl text-xs font-bold transition-colors shadow-sm"
-              >
-                ⏹ Stop Camera
-              </button>
+            {cameraError && (
+              <p className="mt-3 text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+                {cameraError}
+              </p>
             )}
 
             <p className="text-xs text-center text-[#6c776e] mt-3">
@@ -207,7 +138,15 @@ const QRScanner = () => {
             </p>
 
             {/* Manual QR Payload Fallback */}
-            <form onSubmit={handleManualSubmit} className="mt-4 pt-4 border-t border-[#f0eee6] flex gap-2">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!manualQrInput.trim()) return;
+                await processQrPayload(manualQrInput.trim());
+                setManualQrInput('');
+              }}
+              className="mt-4 pt-4 border-t border-[#f0eee6] flex gap-2"
+            >
               <input
                 type="text"
                 value={manualQrInput}

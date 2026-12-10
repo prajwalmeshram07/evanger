@@ -7,6 +7,7 @@ const getRoleBadge = (role) => {
   switch (role) {
     case 'organizer': return <span className="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center border border-green-200"><span className="mr-1">🟢</span> Organizer</span>;
     case 'admin': return <span className="text-[10px] bg-red-50 text-red-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center border border-red-200"><span className="mr-1">🔴</span> Admin</span>;
+    case 'LOST_FOUND_ADMIN': return <span className="text-[10px] bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center border border-emerald-200"><span className="mr-1">🛡</span> L&amp;F Admin</span>;
     case 'volunteer': return <span className="text-[10px] bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center border border-orange-200"><span className="mr-1">🟠</span> Volunteer</span>;
     default: return <span className="text-[10px] bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center border border-gray-200"><span className="mr-1">⚪</span> Student</span>;
   }

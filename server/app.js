@@ -19,6 +19,10 @@ const volunteerRoutes = require('./routes/volunteer.routes');
 const userRoutes = require('./routes/user.routes');
 const notificationRoutes = require('./routes/notification.routes');
 const teamRoutes = require('./routes/team.routes');
+const transportRoutes = require('./routes/transport.routes');
+const lostFoundAdminRoutes = require('./routes/lostFoundAdmin.routes');
+const lostFoundRoutes = require('./routes/lostFound.routes');
+const adminLostFoundAnalyticsRoutes = require('./routes/adminLostFoundAnalytics.routes');
 
 // Connect to database
 connectDB();
@@ -51,6 +55,10 @@ app.use('/api/volunteers', volunteerRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/teams', teamRoutes);
+app.use('/api/transport', transportRoutes);
+app.use('/api/lost-found-admin', lostFoundAdminRoutes);
+app.use('/api/lost-found', lostFoundRoutes);
+app.use('/api/admin/analytics', adminLostFoundAnalyticsRoutes);
 
 const PORT = process.env.PORT || 5000;
 
@@ -213,8 +221,14 @@ io.on('connection', (socket) => {
 
 app.set('io', io); // Make io accessible in controllers
 
+// Initialize Live Multi-Bus Transport Socket Engine
+const { initTransportSocket } = require('./socket/transportSocket');
+initTransportSocket(io);
+
 // Initialize Cron Jobs
 const initTeamExpiryCron = require('./cron/teamExpiry');
 initTeamExpiryCron(io);
+const initLostFoundExpiryCron = require('./cron/lostFoundExpiry');
+initLostFoundExpiryCron(io);
 
 server.listen(PORT, console.log(`Server running on port ${PORT}`));

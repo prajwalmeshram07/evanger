@@ -14,7 +14,10 @@ import {
   IconParticipants,
   IconCommunity,
   IconAward,
+  IconBus,
+  IconLostFound,
 } from '../components/Icons';
+import { API_BASE_URL } from '../utils/api';
 import { Tilt3DCard } from '../components/Interactive3D';
 
 const StudentDashboard = () => {
@@ -44,7 +47,7 @@ const StudentDashboard = () => {
 
         if (activeRegs.length > 0 && activeRegs[0].event?._id) {
           const busRes = await axios
-            .get(`http://localhost:5000/api/bus/${activeRegs[0].event._id}`, config)
+            .get(`${API_BASE_URL}/api/bus/${activeRegs[0].event._id}`, config)
             .catch(() => ({ data: { data: [] } }));
           if (busRes.data.data && busRes.data.data.length > 0) {
             setNextBus(busRes.data.data[0]);
@@ -130,10 +133,22 @@ const StudentDashboard = () => {
               <IconCommunity className="w-3.5 h-3.5 text-[#3e8c22]" /> Event Chat
             </Link>
             <Link
+              to="/my-transport"
+              className="bg-white border border-[#e6e4db] hover:bg-[#f2f0e8] px-4 py-2 rounded-full text-xs font-bold text-[#111c14] flex items-center gap-1.5 transition-colors"
+            >
+              <IconBus className="w-3.5 h-3.5 text-[#3e8c22]" /> My Transport
+            </Link>
+            <Link
               to="/certificates"
               className="bg-white border border-[#e6e4db] hover:bg-[#f2f0e8] px-4 py-2 rounded-full text-xs font-bold text-[#111c14] flex items-center gap-1.5 transition-colors"
             >
               <IconAward className="w-3.5 h-3.5 text-[#3e8c22]" /> My Certificates
+            </Link>
+            <Link
+              to="/lost-found"
+              className="bg-[#edf6df] border border-[#cde7b0] hover:bg-[#dff0c8] px-4 py-2 rounded-full text-xs font-bold text-[#1B2820] flex items-center gap-1.5 transition-colors"
+            >
+              <IconLostFound className="w-3.5 h-3.5 text-[#286313]" /> Lost &amp; Found
             </Link>
           </div>
         </div>
@@ -300,10 +315,10 @@ const StudentDashboard = () => {
 
               {nextEvent ? (
                 <Link
-                  to={`/events/${nextEvent._id}/bus`}
+                  to="/my-transport"
                   className="ev-shimmer-hover bg-white hover:bg-[#e6f5d5] text-[#0b2113] px-4 py-2.5 rounded-xl font-bold text-xs transition-all active:scale-[0.97] shrink-0"
                 >
-                  🗺 View Route Map →
+                  🗺 My Transport →
                 </Link>
               ) : (
                 <Link

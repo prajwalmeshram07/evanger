@@ -16,6 +16,7 @@ const NotificationsPage = () => {
     switch (role) {
       case 'organizer': return <span className="text-xs bg-green-50 text-green-700 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center border border-green-200 w-fit"><span className="mr-1.5">🟢</span> Organizer</span>;
       case 'admin': return <span className="text-xs bg-red-50 text-red-700 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center border border-red-200 w-fit"><span className="mr-1.5">🔴</span> Admin</span>;
+      case 'LOST_FOUND_ADMIN': return <span className="text-xs bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center border border-emerald-200 w-fit"><span className="mr-1.5">🛡</span> L&amp;F Admin</span>;
       case 'volunteer': return <span className="text-xs bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center border border-orange-200 w-fit"><span className="mr-1.5">🟠</span> Volunteer</span>;
       default: return <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider flex items-center border border-gray-200 w-fit"><span className="mr-1.5">⚪</span> Student</span>;
     }

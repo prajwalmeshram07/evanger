@@ -13,7 +13,10 @@ import {
   IconFilter,
   IconEdit,
   IconQR,
+  IconBus,
+  IconLostFound,
 } from '../components/Icons';
+import { API_BASE_URL } from '../utils/api';
 import { Tilt3DCard, AnimatedCounter } from '../components/Interactive3D';
 
 const OrganizerDashboard = () => {
@@ -24,6 +27,12 @@ const OrganizerDashboard = () => {
   const [analytics, setAnalytics] = useState(null);
   const [totalVolunteers, setTotalVolunteers] = useState(0);
   const [staffedEventsCount, setStaffedEventsCount] = useState(0);
+  const [transportSummary, setTransportSummary] = useState({
+    totalBuses: 0,
+    activeBuses: 0,
+    notStartedBuses: 0,
+    assignedVolunteers: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   const [activeTab, setActiveTab] = useState('all');
@@ -53,14 +62,18 @@ const OrganizerDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const organizerId = user?._id || user?.id;
-      const [eventsRes, analyticsRes] = await Promise.all([
+      const [eventsRes, analyticsRes, transportRes] = await Promise.all([
         axios.get(`http://localhost:5000/api/events?organizer=${organizerId}`),
         axios.get('http://localhost:5000/api/analytics/overview', authHeaders()).catch(() => ({ data: { data: null } })),
+        axios.get(`${API_BASE_URL}/api/transport/organizer/summary`, authHeaders()).catch(() => ({ data: { data: null } })),
       ]);
 
       const fetchedEvents = eventsRes.data.data || [];
       setMyEvents(fetchedEvents);
       setAnalytics(analyticsRes.data.data || null);
+      if (transportRes.data?.data) {
+        setTransportSummary(transportRes.data.data);
+      }
 
       // Fetch real volunteer counts per event
       if (fetchedEvents.length > 0) {
@@ -584,6 +597,13 @@ const OrganizerDashboard = () => {
                                       ⚙ Event Operations
                                     </Link>
                                     <Link
+                                      to={`/events/${event._id}/transport`}
+                                      onClick={() => setOpenMenuEventId(null)}
+                                      className="block px-3.5 py-2 text-xs font-semibold text-[#286313] hover:bg-[#f1f8e9]"
+                                    >
+                                      🚌 Transport & Buses
+                                    </Link>
+                                    <Link
                                       to={`/events/${event._id}/participants`}
                                       onClick={() => setOpenMenuEventId(null)}
                                       className="block px-3.5 py-2 text-xs font-semibold text-[#111c14] hover:bg-[#f7f6f1]"
@@ -684,6 +704,62 @@ const OrganizerDashboard = () => {
                     <IconAnalytics className="w-5 h-5" />
                   </div>
                   <span className="text-xs font-bold text-[#111c14]">View Analytics</span>
+                </Link>
+
+                <Link
+                  to="/organizer/found-items"
+                  className="col-span-2 rounded-xl bg-[#edf6df] hover:bg-[#dff0c8] border border-[#cde7b0] p-3 flex items-center justify-center gap-2 text-center transition-colors group"
+                >
+                  <IconLostFound className="w-4 h-4 text-[#286313]" />
+                  <span className="text-xs font-bold text-[#1B2820]">Upload Event Found Item (Lost &amp; Found)</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Dedicated Transport Management Section */}
+            <div className="bg-[#0b2113] dark:bg-[#142019] rounded-2xl border border-[#1d3c28] dark:border-[#26352B] p-6 text-white shadow-[0_10px_28px_rgba(8,15,11,0.18)]">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#B6F500]/15 border border-[#B6F500]/35 text-[#B6F500] flex items-center justify-center">
+                    <IconBus className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-extrabold text-[#F5F7F4]">Transport Management</h2>
+                    <p className="text-[11px] text-[#A4B0A7]">Multi-bus GPS fleet & permissions</p>
+                  </div>
+                </div>
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-[#B6F500]/15 text-[#B6F500]">
+                  LIVE
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mb-4">
+                <div className="bg-[#101A13] border border-[#26352B] rounded-xl p-2.5 text-center">
+                  <p className="text-lg font-extrabold text-[#F5F7F4]">{transportSummary.totalBuses}</p>
+                  <p className="text-[10px] text-[#A4B0A7]">Total Buses</p>
+                </div>
+                <div className="bg-[#101A13] border border-[#26352B] rounded-xl p-2.5 text-center">
+                  <p className="text-lg font-extrabold text-[#B6F500]">{transportSummary.activeBuses}</p>
+                  <p className="text-[10px] text-[#A4B0A7]">Active</p>
+                </div>
+                <div className="bg-[#101A13] border border-[#26352B] rounded-xl p-2.5 text-center">
+                  <p className="text-lg font-extrabold text-[#F5F7F4]">{transportSummary.assignedVolunteers}</p>
+                  <p className="text-[10px] text-[#A4B0A7]">Volunteers</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  to="/transport"
+                  className="py-2.5 px-3 rounded-xl bg-[#B6F500] hover:bg-[#c8ff29] text-[#080F0B] text-xs font-extrabold text-center transition-colors"
+                >
+                  Open Transport Hub
+                </Link>
+                <Link
+                  to="/transport?tab=permissions"
+                  className="py-2.5 px-3 rounded-xl bg-[#101A13] hover:bg-[#192b20] border border-[#26352B] text-[#F5F7F4] text-xs font-bold text-center transition-colors"
+                >
+                  GPS Permissions
                 </Link>
               </div>
             </div>

@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const LostFoundAdmin = require('../models/LostFoundAdmin');
 const jwt = require('jsonwebtoken');
 
 // Get token from model, create cookie and send response
@@ -15,7 +16,10 @@ const sendTokenResponse = (user, statusCode, res) => {
       _id: user._id,
       name: user.name,
       email: user.email,
-      role: user.role
+      role: user.role,
+      collegeId: user.collegeId,
+      department: user.department,
+      isActive: user.isActive !== false
     }
   });
 };
@@ -27,12 +31,15 @@ exports.register = async (req, res, next) => {
   try {
     const { name, email, password, role, collegeId, department, year } = req.body;
 
+    // Prevent privilege escalation on public registration
+    const safeRole = ['student', 'volunteer', 'organizer'].includes(role) ? role : 'student';
+
     // Create user
     const user = await User.create({
       name,
       email,
       password,
-      role,
+      role: safeRole,
       collegeId,
       department,
       year
@@ -68,6 +75,17 @@ exports.login = async (req, res, next) => {
 
     if (!isMatch) {
       return res.status(401).json({ success: false, error: 'Invalid credentials' });
+    }
+
+    if (user.isActive === false) {
+      return res.status(403).json({ success: false, error: 'Your account has been deactivated. Please contact the Main Admin.' });
+    }
+
+    if (user.role === 'LOST_FOUND_ADMIN') {
+      const lfAdmin = await LostFoundAdmin.findOne({ userId: user._id });
+      if (!lfAdmin || !lfAdmin.isActive) {
+        return res.status(403).json({ success: false, error: 'Your Lost & Found Admin account is deactivated.' });
+      }
     }
 
     sendTokenResponse(user, 200, res);

@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import axios from 'axios';
 import HeroBanner from '../components/HeroBanner';
+import VolunteerBusTrackingPanel from '../components/transport/VolunteerBusTrackingPanel';
 import {
   IconVolunteer,
   IconParticipants,
@@ -11,6 +12,7 @@ import {
   IconQR,
   IconCommunity,
   IconEdit,
+  IconLostFound,
 } from '../components/Icons';
 
 const VolunteerDashboard = () => {
@@ -286,7 +288,19 @@ const VolunteerDashboard = () => {
               <IconCommunity className="w-4 h-4 text-[#286313]" />
               <span>Open Chat</span>
             </Link>
+            <Link
+              to="/lost-found"
+              className="px-5 py-2.5 rounded-xl border border-[#cde7b0] bg-[#edf6df] hover:bg-[#dff0c8] text-[#1B2820] text-xs font-bold flex items-center gap-2 transition-colors"
+            >
+              <IconLostFound className="w-4 h-4 text-[#286313]" />
+              <span>Lost &amp; Found</span>
+            </Link>
           </div>
+        </div>
+
+        {/* Dedicated Bus Tracking Section */}
+        <div className="mt-6">
+          <VolunteerBusTrackingPanel eventId={id} />
         </div>
       </div>
     </DashboardLayout>

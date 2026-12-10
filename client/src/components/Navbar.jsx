@@ -7,6 +7,7 @@ import { logout } from '../store/authSlice';
 import { io } from 'socket.io-client';
 import { IconBell, IconSearch } from './Icons';
 import ThemeToggle from './ThemeToggle';
+import { API_BASE_URL } from '../utils/api';
 
 const Navbar = ({ onToggleSidebar }) => {
   const { user } = useSelector((state) => state.auth);
@@ -27,7 +28,7 @@ const Navbar = ({ onToggleSidebar }) => {
     if (user) {
       dispatch(fetchNotifications());
 
-      const socket = io('http://localhost:5000');
+      const socket = io(API_BASE_URL || undefined);
 
       socket.on('connect', () => {
         socket.emit('join_user', user._id || user.id);
@@ -43,7 +44,7 @@ const Navbar = ({ onToggleSidebar }) => {
     }
   }, [user, dispatch]);
 
-  // Fetch real events for global search dropdown
+  // Fetch real events for global search dropdown (skip for independent LOST_FOUND_ADMIN)
   useEffect(() => {
     const loadEventsForSearch = async () => {
       try {
@@ -53,7 +54,7 @@ const Navbar = ({ onToggleSidebar }) => {
         // ignore quietly
       }
     };
-    if (user) loadEventsForSearch();
+    if (user && user.role !== 'LOST_FOUND_ADMIN') loadEventsForSearch();
   }, [user]);
 
   // Cmd+K / Ctrl+K keyboard shortcut
@@ -86,22 +87,42 @@ const Navbar = ({ onToggleSidebar }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const quickPages = [
-    { label: 'Upcoming Events', path: '/events' },
-    { label: 'Community Hub', path: '/community' },
-    ...(user?.role === 'student'
+  const quickPages =
+    user?.role === 'LOST_FOUND_ADMIN'
       ? [
-          { label: 'My Registrations', path: '/my-registrations' },
-          { label: 'My Teams', path: '/my-teams' },
-          { label: 'Certificates', path: '/certificates' },
+          { label: 'L&F Overview', path: '/lost-found-admin/overview' },
+          { label: 'Found Items', path: '/lost-found-admin/found-items' },
+          { label: 'Lost Reports', path: '/lost-found-admin/lost-reports' },
+          { label: 'Verify Claim Token', path: '/lost-found-admin/verify-token' },
+          { label: 'Pending Claims', path: '/lost-found-admin/pending-claims' },
+          { label: 'L&F Analytics', path: '/lost-found-admin/analytics' },
         ]
       : [
-          { label: 'Participants Hub', path: '/participants' },
-          { label: 'Volunteer Management', path: '/volunteers' },
-          { label: 'Analytics Dashboard', path: '/analytics' },
-          { label: 'Create Event Proposal', path: '/create-event' },
-        ]),
-  ];
+          { label: 'Upcoming Events', path: '/events' },
+          { label: 'Community Hub', path: '/community' },
+          ...(user?.role === 'student' || user?.role === 'volunteer'
+            ? [
+                { label: 'My Registrations', path: '/my-registrations' },
+                { label: 'My Teams', path: '/my-teams' },
+                { label: 'My Transport', path: '/my-transport' },
+                { label: 'Lost & Found', path: '/lost-found' },
+                { label: 'Report Lost Item', path: '/lost-found/report' },
+                { label: 'Certificates', path: '/certificates' },
+              ]
+            : [
+                { label: 'Participants Hub', path: '/participants' },
+                { label: 'Volunteer Management', path: '/volunteers' },
+                { label: 'Transport Management', path: '/transport' },
+                { label: 'Analytics Dashboard', path: '/analytics' },
+                ...(user?.role === 'organizer'
+                  ? [{ label: 'Upload Found Item', path: '/organizer/found-items' }]
+                  : []),
+                ...(user?.role === 'admin'
+                  ? [{ label: 'Lost & Found Overview', path: '/admin/lost-found' }]
+                  : []),
+                { label: 'Create Event Proposal', path: '/create-event' },
+              ]),
+        ];
 
   const q = searchQuery.trim().toLowerCase();
   const matchedEvents = allEvents
@@ -270,7 +291,13 @@ const Navbar = ({ onToggleSidebar }) => {
                 type="button"
                 onClick={() => {
                   setProfileMenuOpen(false);
-                  navigate(user?.role === 'student' ? '/dashboard/student' : `/dashboard/${user?.role}`);
+                  navigate(
+                    user?.role === 'LOST_FOUND_ADMIN'
+                      ? '/lost-found-admin/overview'
+                      : user?.role === 'student' || user?.role === 'volunteer'
+                      ? '/dashboard/student'
+                      : `/dashboard/${user?.role}`
+                  );
                 }}
                 className="w-full text-left px-4 py-2 text-sm text-[#111c14] hover:bg-[#f7f6f1]"
               >

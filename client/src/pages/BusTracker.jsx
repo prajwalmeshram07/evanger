@@ -1,157 +1,197 @@
-import React, { useEffect, useState } from 'react';
-import DashboardLayout from '../layouts/DashboardLayout';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { useParams } from 'react-router-dom';
 import axios from 'axios';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
-import L from 'leaflet';
-import iconRetina from 'leaflet/dist/images/marker-icon-2x.png';
-import iconUrl from 'leaflet/dist/images/marker-icon.png';
-import shadowUrl from 'leaflet/dist/images/marker-shadow.png';
-
-// Fix leaflet icon issue in React
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: iconRetina,
-  iconUrl: iconUrl,
-  shadowUrl: shadowUrl,
-});
-
-const RecenterAutomatically = ({ lat, lng }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (lat && lng) {
-      map.setView([lat, lng]);
-    }
-  }, [lat, lng, map]);
-  return null;
-}
+import { io } from 'socket.io-client';
+import DashboardLayout from '../layouts/DashboardLayout';
+import HeroBanner from '../components/HeroBanner';
+import LiveTransportMap from '../components/transport/LiveTransportMap';
+import { TrackingStatusBadge, formatTimeAgo } from '../components/transport/StatusBadge';
+import { IconBus } from '../components/Icons';
+import { API_BASE_URL, getAuthConfig, getAuthToken } from '../utils/api';
 
 const BusTracker = () => {
   const { eventId } = useParams();
-  const { user, token } = useSelector(state => state.auth);
-  
-  const [buses, setBuses] = useState([]);
-  const [formData, setFormData] = useState({ busNumber: '', driverName: '', driverPhone: '', latitude: '', longitude: '', eta: '', startPoint: '', endPoint: '', timing: '' });
+  const { user, token } = useSelector((state) => state.auth);
 
-  const fetchBuses = async () => {
+  const [overview, setOverview] = useState(null);
+  const [selectedBusId, setSelectedBusId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState('');
+
+  const fetchOverview = useCallback(async () => {
     try {
-      const res = await axios.get(`http://localhost:5000/api/bus/${eventId}`);
-      setBuses(res.data.data);
+      const res = await axios.get(
+        `${API_BASE_URL}/api/transport/event/${eventId}`,
+        getAuthConfig(token)
+      );
+      setOverview(res.data?.data || null);
+      setAccessError('');
     } catch (err) {
-      console.error(err);
+      setAccessError(
+        err.response?.data?.error || 'You are not authorized to view live transport for this event.'
+      );
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [eventId, token]);
 
   useEffect(() => {
-    fetchBuses();
-    const interval = setInterval(fetchBuses, 10000); // Poll every 10s
-    return () => clearInterval(interval);
-  }, [eventId]);
+    if (user && eventId) fetchOverview();
+  }, [user, eventId, fetchOverview]);
 
-  const handleUpdate = async (e) => {
-    e.preventDefault();
-    try {
-      const config = { headers: { Authorization: `Bearer ${token || localStorage.getItem('eventflow_token')}` } };
-      await axios.post('http://localhost:5000/api/bus/update-location', {
-        eventId,
-        ...formData,
-        latitude: parseFloat(formData.latitude),
-        longitude: parseFloat(formData.longitude)
-      }, config);
-      setFormData({ busNumber: '', driverName: '', driverPhone: '', latitude: '', longitude: '', eta: '', startPoint: '', endPoint: '', timing: '' });
-      fetchBuses();
-      alert('Location Updated!');
-    } catch (err) {
-      console.error(err);
-      alert('Failed to update location');
-    }
-  };
+  useEffect(() => {
+    if (!eventId || !user || accessError) return;
+    const socket = io(API_BASE_URL || undefined, {
+      auth: { token: getAuthToken(token) },
+    });
 
-  const center = buses.length > 0 ? [buses[0].latitude, buses[0].longitude] : [20.5937, 78.9629]; // Default India
+    socket.on('connect', () => {
+      socket.emit('transport:join_event', { eventId });
+    });
+
+    socket.on('bus:location_updated', (loc) => {
+      if (String(loc.eventId) !== String(eventId)) return;
+      setOverview((prev) => {
+        if (!prev) return prev;
+        const nextBuses = prev.buses.map((b) =>
+          String(b._id) === String(loc.busId)
+            ? {
+                ...b,
+                trackingStatus: loc.trackingStatus || 'active',
+                isStale: false,
+                liveLocation: {
+                  latitude: loc.latitude,
+                  longitude: loc.longitude,
+                  accuracy: loc.accuracy,
+                  speed: loc.speed,
+                  heading: loc.heading,
+                  remainingDistanceKm: loc.remainingDistanceKm,
+                  etaMinutes: loc.etaMinutes,
+                  etaText: loc.etaText,
+                  gpsTimestamp: loc.gpsTimestamp,
+                  lastUpdatedAt: loc.lastUpdatedAt,
+                  recentTrail: loc.recentTrail || b.liveLocation?.recentTrail || [],
+                },
+              }
+            : b
+        );
+        return { ...prev, buses: nextBuses };
+      });
+    });
+
+    socket.on('bus:tracking_started', () => fetchOverview());
+    socket.on('bus:tracking_stopped', () => fetchOverview());
+    socket.on('bus:status_changed', () => fetchOverview());
+    socket.on('transport:window_closed', () => fetchOverview());
+    socket.on('transport:fleet_updated', () => fetchOverview());
+
+    return () => {
+      socket.emit('transport:leave_event', { eventId });
+      socket.disconnect();
+    };
+  }, [eventId, user, token, accessError, fetchOverview]);
+
+  const buses = overview?.buses || [];
 
   return (
     <DashboardLayout>
-      <div className="max-w-6xl mx-auto py-8">
-        <h1 className="text-3xl font-bold tracking-tight mb-2 text-brand-dark">Live Transport Tracker</h1>
-        <p className="text-gray-500 mb-8">Track event buses and ETAs in real-time.</p>
+      <div className="max-w-[1380px] mx-auto">
+        <HeroBanner
+          icon={<IconBus className="w-6 h-6" />}
+          titlePrefix={overview?.event?.title || 'Event'}
+          titleHighlight="Live Transport"
+          subtitle="Real-time multi-bus fleet positions, pickup stops, and ETAs."
+          rightContent={
+            (user?.role === 'organizer' || user?.role === 'admin') && (
+              <Link
+                to={`/events/${eventId}/transport`}
+                className="px-4 py-2.5 rounded-xl bg-[#B6F500] text-[#080F0B] text-xs font-extrabold"
+              >
+                Manage Buses & Permissions →
+              </Link>
+            )
+          }
+        />
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          <div className="lg:col-span-2 bg-white rounded-3xl overflow-hidden border border-gray-200 shadow-sm relative h-[500px]">
-             <MapContainer center={center} zoom={13} style={{ height: '100%', width: '100%' }}>
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              {buses.length > 0 && <RecenterAutomatically lat={buses[0].latitude} lng={buses[0].longitude} />}
-              {buses.map(bus => (
-                <Marker key={bus._id} position={[bus.latitude, bus.longitude]}>
-                  <Popup>
-                    <strong>Bus {bus.busNumber}</strong><br />
-                    Route: {bus.startPoint || 'N/A'} ➔ {bus.endPoint || 'N/A'}<br />
-                    Timing: {bus.timing || 'N/A'}<br />
-                    Driver: {bus.driverName}<br />
-                    ETA: {bus.eta}
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
+        {loading ? (
+          <div className="bg-white dark:bg-[#142019] rounded-2xl border border-[#ebe9e1] dark:border-[#26352B] p-12 text-center text-sm text-gray-500 dark:text-[#A4B0A7]">
+            Loading live event transport...
           </div>
+        ) : accessError ? (
+          <div className="max-w-lg mx-auto bg-white dark:bg-[#142019] rounded-2xl border border-[#ebe9e1] dark:border-[#26352B] p-8 text-center">
+            <h2 className="text-lg font-extrabold text-[#111c14] dark:text-[#F5F7F4] mb-2">
+              Transport Access Restricted
+            </h2>
+            <p className="text-xs text-[#6c776e] dark:text-[#A4B0A7] mb-5">{accessError}</p>
+            <Link
+              to="/events"
+              className="inline-block px-5 py-2.5 rounded-xl bg-[#0b2113] dark:bg-[#B6F500] text-white dark:text-[#080F0B] text-xs font-bold"
+            >
+              Browse Events
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div className="lg:col-span-2">
+              <LiveTransportMap
+                buses={buses}
+                transport={overview?.transport}
+                selectedBusId={selectedBusId}
+                onSelectBus={setSelectedBusId}
+                heightClass="h-[520px]"
+              />
+            </div>
 
-          <div className="space-y-6">
-            {/* Active Buses List */}
-            <div className="bg-[#f4f3f0] border border-dashed border-gray-300 rounded-3xl p-6">
-              <h3 className="font-bold text-brand-dark mb-4">Active Fleet ({buses.length})</h3>
-              {buses.length === 0 ? <p className="text-sm text-gray-500">No active buses.</p> : (
-                <div className="space-y-4">
-                  {buses.map(bus => (
-                    <div key={bus._id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="bg-brand-accent text-white px-2 py-1 rounded text-xs font-bold uppercase">Bus {bus.busNumber}</span>
-                        <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded">ETA: {bus.eta}</span>
+            <div className="bg-white dark:bg-[#142019] rounded-2xl border border-[#ebe9e1] dark:border-[#26352B] p-5 space-y-4">
+              <h3 className="text-base font-extrabold text-[#111c14] dark:text-[#F5F7F4]">
+                Event Fleet ({buses.length})
+              </h3>
+              {buses.length === 0 ? (
+                <p className="text-xs text-gray-500 dark:text-[#A4B0A7]">
+                  No buses configured for this event yet.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {buses.map((bus) => (
+                    <button
+                      key={bus._id}
+                      type="button"
+                      onClick={() => setSelectedBusId(bus._id)}
+                      className="w-full text-left p-4 rounded-xl bg-[#faf9f5] dark:bg-[#101A13] border border-[#ebe9e1] dark:border-[#26352B] hover:border-[#83B918]"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span className="text-sm font-extrabold text-[#111c14] dark:text-[#F5F7F4]">
+                          Bus {bus.busNumber}
+                        </span>
+                        <TrackingStatusBadge status={bus.trackingStatus} />
                       </div>
-                      <div className="mb-3 bg-gray-50 p-2 rounded-lg border border-gray-100 text-xs">
-                        <div className="flex justify-between mb-1">
-                          <span className="text-gray-500 font-bold uppercase tracking-wider">Route</span>
-                          <span className="text-gray-700">{bus.startPoint || 'TBD'} ➔ {bus.endPoint || 'TBD'}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-gray-500 font-bold uppercase tracking-wider">Timing</span>
-                          <span className="text-brand-dark font-bold">{bus.timing || 'TBD'}</span>
-                        </div>
+                      <p className="text-[11px] font-mono text-[#6c776e] dark:text-[#A4B0A7] mb-2">
+                        {bus.registrationNumber}
+                      </p>
+                      <p className="text-xs text-[#536056] dark:text-[#A4B0A7]">
+                        {bus.pickupLocation?.name || 'Pickup TBD'} →{' '}
+                        {bus.destinationLocation?.name ||
+                          overview?.transport?.destinationName ||
+                          overview?.event?.venue}
+                      </p>
+                      <div className="mt-2 pt-2 border-t border-[#e8e6dd] dark:border-[#26352B] flex items-center justify-between text-xs">
+                        <span className="font-bold text-[#286313] dark:text-[#B6F500]">
+                          ETA: {bus.liveLocation?.etaText || '—'}
+                        </span>
+                        <span className="text-[11px] text-[#6c776e] dark:text-[#A4B0A7]">
+                          {bus.liveLocation?.lastUpdatedAt
+                            ? formatTimeAgo(bus.liveLocation.lastUpdatedAt)
+                            : 'No signal'}
+                        </span>
                       </div>
-                      <p className="text-sm font-bold text-brand-dark mb-1">{bus.driverName}</p>
-                      <p className="text-xs text-gray-500 font-mono">📞 {bus.driverPhone}</p>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}
             </div>
-
-            {/* Update Form (Organizers) */}
-            {(user?.role === 'organizer' || user?.role === 'admin') && (
-              <form onSubmit={handleUpdate} className="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
-                <h3 className="font-bold text-brand-dark mb-2">Update Location (Driver App Mock)</h3>
-                <input type="text" placeholder="Bus Number (e.g. A1)" value={formData.busNumber} onChange={e => setFormData({...formData, busNumber: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="text" placeholder="Start Point" value={formData.startPoint} onChange={e => setFormData({...formData, startPoint: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                  <input type="text" placeholder="End Point" value={formData.endPoint} onChange={e => setFormData({...formData, endPoint: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                </div>
-                <input type="text" placeholder="Bus Timing (e.g. 08:00 AM)" value={formData.timing} onChange={e => setFormData({...formData, timing: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                <input type="text" placeholder="Driver Name" value={formData.driverName} onChange={e => setFormData({...formData, driverName: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                <input type="text" placeholder="Driver Phone" value={formData.driverPhone} onChange={e => setFormData({...formData, driverPhone: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="number" step="any" placeholder="Latitude" value={formData.latitude} onChange={e => setFormData({...formData, latitude: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                  <input type="number" step="any" placeholder="Longitude" value={formData.longitude} onChange={e => setFormData({...formData, longitude: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                </div>
-                <input type="text" placeholder="ETA (e.g. 15 mins)" value={formData.eta} onChange={e => setFormData({...formData, eta: e.target.value})} className="w-full px-4 py-2 border rounded-xl text-sm" required />
-                <button type="submit" className="w-full bg-brand-dark text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-opacity-90">Send Update</button>
-              </form>
-            )}
           </div>
-        </div>
+        )}
       </div>
     </DashboardLayout>
   );

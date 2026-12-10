@@ -1,30 +1,34 @@
-# Evanger — Event Management Platform
+# Evanger — Full-Stack Event Management & Local AI Lost & Found Platform
 
-**Evanger** is a full-stack event management platform built with React, Vite, Node.js, Express, MongoDB, and Socket.IO. It supports event creation, participant registrations, waitlists, team management, QR-code attendance scanning, real-time community chat and voice rooms, live bus tracking, volunteer management, Q&A forums, analytics, and automated PDF certificate generation.
+**Evanger** is a full-stack campus event management platform built with **React 19 + Vite**, **Node.js + Express 5**, **MongoDB**, **Socket.IO**, and a **100% local PyTorch + OpenCLIP AI microservice**.
+
+It supports event creation, participant registrations, waitlists, team management, fast QR-code attendance scanning, real-time community chat & voice rooms, live bus & transport tracking, volunteer management, analytics, automated PDF certificates, and a dedicated **Lost & Found Department** with local AI visual matching and one-time QR claim verification.
 
 ---
 
 ## Tech Stack
 
 ### Frontend (`client/`)
-- **React 19** + **Vite**
+- **React 19** + **Vite 8**
 - **Tailwind CSS**
-- **Redux Toolkit** & **React Router**
-- **Axios** for REST API calls
-- **Socket.IO Client** for real-time updates, chat, notifications, and WebRTC signaling
-- **HTML5-QRCode** for QR ticket scanning
-- **Leaflet / React-Leaflet** for live bus tracking maps
+- **Redux Toolkit** & **React Router v7**
+- **Axios** & **Socket.IO Client**
+- **jsQR** + **ZXing (`TRY_HARDER`)** + native `BarcodeDetector` (`FastQRScanner`) for live & capture-based QR scanning
+- **Leaflet / React-Leaflet** for live bus & transport tracking maps
 - **Recharts** for analytics dashboards
 
 ### Backend (`server/`)
 - **Node.js** + **Express 5**
 - **MongoDB** with **Mongoose**
-- **Socket.IO** for real-time community chat, voice room signaling, and live notifications
-- **JSON Web Tokens (JWT)** & **bcryptjs** for authentication
-- **Multer** for file uploads (banners, certificate templates)
-- **PDFKit** & **QRCode** for ticket QR codes and PDF certificates
-- **Nodemailer** (configured with Ethereal test SMTP for development ticket previews)
-- **node-cron** for scheduled team expiry checks
+- **Socket.IO** for community chat, notifications, live transport updates, and WebRTC voice signaling
+- **JWT** & **bcryptjs** for role-based authentication (`student`, `volunteer`, `organizer`, `admin`, `LOST_FOUND_ADMIN`)
+- **Multer**, **PDFKit**, **QRCode**, **Nodemailer**, and **node-cron**
+
+### Local AI Microservice (`ai-service/`)
+- **FastAPI** + **Uvicorn**
+- **PyTorch** + **OpenCLIP (`ViT-B-32`, `laion2b_s34b_b79k`)**
+- Runs 100% locally (automatic CUDA FP16 with CPU fallback — no external AI API keys required)
+- Combines **75% visual image similarity** with **25% category, color, description, and event/location context**
 
 ---
 
@@ -32,58 +36,63 @@
 
 ```text
 evanger/
-├── client/                 # React + Vite frontend
-│   ├── public/             # Static public assets & images
+├── ai-service/               # Local FastAPI + OpenCLIP ViT-B/32 image embedding & ranking service
+│   ├── main.py
+│   ├── requirements.txt
+│   └── README.md
+├── client/                   # React + Vite frontend
 │   ├── src/
-│   │   ├── components/     # Reusable UI components & 3D/theme elements
-│   │   ├── context/        # Theme context
-│   │   ├── layouts/        # Dashboard layout
-│   │   ├── pages/          # Application pages & role dashboards
-│   │   └── store/          # Redux store & slices
+│   │   ├── components/       # UI components, FastQRScanner, transport & Lost & Found sections
+│   │   ├── layouts/          # Dashboard layout
+│   │   ├── pages/            # Role dashboards, QRScanner, Transport, Lost & Found & L&F Admin
+│   │   ├── store/            # Redux store & auth slice
+│   │   └── utils/            # API & Lost & Found API helpers
 │   └── package.json
-├── server/                 # Node.js + Express backend
-│   ├── assets/             # Default certificate template assets
-│   ├── config/             # MongoDB connection setup
-│   ├── controllers/        # Route controllers
-│   ├── cron/               # Scheduled jobs (team expiry)
-│   ├── middleware/         # Auth & upload middleware
-│   ├── models/             # Mongoose schemas
-│   ├── public/             # Uploaded banners & generated certificates
-│   ├── routes/             # API route definitions
-│   ├── utils/              # Email, PDF, QR, waitlist, community helpers
-│   ├── .env.example        # Safe environment variable template
-│   ├── app.js              # Express & Socket.IO server entry point
+├── server/                   # Node.js + Express + Socket.IO backend
+│   ├── config/               # MongoDB connection
+│   ├── controllers/          # Auth, events, attendance, transport, Lost & Found controllers
+│   ├── cron/                 # Scheduled jobs (team & claim expiry)
+│   ├── middleware/           # Auth, upload & rate-limiting middleware
+│   ├── models/               # Mongoose schemas
+│   ├── public/               # Uploaded media & generated certificates
+│   ├── routes/               # REST API routes
+│   ├── socket/               # Socket.IO handlers
+│   ├── utils/                # Email, PDF, QR, transport, AI & token helpers
+│   ├── .env.example          # Safe environment template (no real secrets)
+│   ├── app.js                # Backend entry point
 │   └── package.json
-└── .gitignore
+├── .gitignore
+└── README.md
 ```
 
 ---
 
 ## Prerequisites
 
-Make sure the following are installed on your system:
-- **Node.js** (v18 or higher recommended)
-- **npm**
-- **MongoDB** running locally (`mongodb://127.0.0.1:27017`) or a MongoDB connection URI
+Install the following before running the project:
+- **Node.js** (v18 or higher recommended) & **npm**
+- **Python** (3.10 or higher) & **pip** (for `ai-service/`)
+- **MongoDB** running locally on `mongodb://127.0.0.1:27017` (or a MongoDB connection URI)
 
 ---
 
-## Environment Setup
+## Environment Setup (No Sensitive Info in Git)
 
-1. Navigate to the `server` folder and create a `.env` file (or copy `server/.env.example` to `server/.env`):
+> **Security Note:** `.env` and `.env.local` are listed in `.gitignore`. Never commit real secrets, JWT keys, database passwords, or credentials to GitHub. Always keep placeholder values only in `server/.env.example`.
 
+1. Copy `server/.env.example` to `server/.env`:
+
+   **Linux / macOS / Git Bash:**
    ```bash
-   cd server
-   cp .env.example .env
+   cp server/.env.example server/.env
    ```
 
-   On Windows PowerShell:
+   **Windows PowerShell:**
    ```powershell
-   cd server
-   Copy-Item .env.example .env
+   Copy-Item server\.env.example server\.env
    ```
 
-2. Review `server/.env` and update values for your environment if needed:
+2. Open `server/.env` and replace the placeholder secrets (`JWT_SECRET`, `CLAIM_TOKEN_SECRET`) and `MONGO_URI` with your own local values:
 
    ```env
    PROJECT_NAME=Evanger
@@ -95,73 +104,102 @@ Make sure the following are installed on your system:
 
    MONGO_URI=mongodb://127.0.0.1:27017/eventflow
 
-   JWT_SECRET=replace_with_a_strong_random_secret
+   JWT_SECRET=your_own_local_random_jwt_secret
    JWT_EXPIRE=30d
+   CLAIM_TOKEN_SECRET=your_own_local_random_claim_secret
+   CLAIM_TOKEN_TTL_HOURS=48
+
+   AI_SERVICE_URL=http://127.0.0.1:8001
+   LF_WEIGHT_VISUAL=0.75
+   LF_WEIGHT_CATEGORY=0.10
+   LF_WEIGHT_COLOR=0.05
+   LF_WEIGHT_DESCRIPTION=0.05
+   LF_WEIGHT_CONTEXT=0.05
    ```
 
-   > **Security Note:** `.env` is listed in `.gitignore`. Never commit real secrets, API keys, or database credentials to GitHub.
+3. *(Optional)* In `client/`, if your backend runs on a custom host/port instead of `http://localhost:5000`, create `client/.env` (untracked):
+   ```env
+   VITE_API_URL=http://localhost:5000
+   ```
 
 ---
 
-## How to Run the Project
+## How to Setup & Run Locally
 
-### 1. Install Dependencies
+### 1. Clone the Repository
+```bash
+git clone https://github.com/prajwalmeshram07/evanger.git
+cd evanger
+```
 
-Open two terminals (or run sequentially):
+### 2. Install Dependencies
 
-**Backend:**
+**Backend (`server/`):**
 ```bash
 cd server
 npm install
 ```
 
-**Frontend:**
+**Frontend (`client/`):**
 ```bash
-cd client
+cd ../client
 npm install
 ```
 
-### 2. Start MongoDB
-
-Ensure your local MongoDB service is running on `127.0.0.1:27017` (or set `MONGO_URI` in `server/.env`).
-
-### 3. Start the Backend Server
-
-From the `server/` directory:
+**Local AI Service (`ai-service/`):**
 ```bash
+cd ../ai-service
+python -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# Linux / macOS:
+# source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Start MongoDB
+Make sure your local MongoDB service is running on `127.0.0.1:27017` (or configure `MONGO_URI` in `server/.env`).
+
+### 4. Start All 3 Services (3 Terminals)
+
+**Terminal 1 — Local OpenCLIP AI Service (`http://127.0.0.1:8001`):**
+```bash
+cd ai-service
+python -m uvicorn main:app --host 127.0.0.1 --port 8001
+```
+*(First startup downloads the OpenCLIP `ViT-B-32` weights locally; verify via `http://127.0.0.1:8001/health`.)*
+
+**Terminal 2 — Backend API & Socket.IO Server (`http://localhost:5000`):**
+```bash
+cd server
 npm run dev
 ```
-Or without nodemon:
-```bash
-npm start
-```
-The backend API and Socket.IO server will start on **`http://localhost:5000`**.
+*(Or `npm start` without nodemon.)*
 
-### 4. Start the Frontend Client
-
-In a separate terminal, from the `client/` directory:
-```bash
-npm run dev
-```
-The frontend will start on **`http://localhost:5173`** (or the next available Vite port shown in the terminal).
-
-### 5. Build Frontend for Production (Optional)
-
+**Terminal 3 — Frontend Client (`http://localhost:5173`):**
 ```bash
 cd client
-npm run build
+npm run dev
 ```
+
+Open **`http://localhost:5173`** in your browser.
 
 ---
 
 ## Available Scripts
 
 ### Server (`server/`)
-- `npm run dev` — Start the Express + Socket.IO server with `nodemon` (auto-reload)
-- `npm start` — Start the server with `node app.js`
+- `npm run dev` — Start Express + Socket.IO server with `nodemon`
+- `npm start` — Start server with `node app.js`
 
 ### Client (`client/`)
 - `npm run dev` — Start Vite development server
 - `npm run build` — Build production bundle into `client/dist/`
-- `npm run preview` — Preview the production build locally
+- `npm run preview` — Preview production build
 - `npm run lint` — Run ESLint checks
+
+### AI Service (`ai-service/`)
+- `python -m uvicorn main:app --host 127.0.0.1 --port 8001` — Start FastAPI OpenCLIP service
+  - `GET /health` — Model, device (`cuda`/`cpu`), and weight status
+  - `POST /embed` / `POST /embed-paths` — Generate normalized 512-dim embeddings
+  - `POST /rank` — Visual + metadata similarity ranking

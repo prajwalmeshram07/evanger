@@ -11,8 +11,10 @@ import {
   IconCheckCircle,
   IconAnalytics,
   IconVolunteer,
+  IconLostFound,
 } from '../components/Icons';
 import { Tilt3DCard, AnimatedCounter } from '../components/Interactive3D';
+import AdminLostFoundSection from '../components/AdminLostFoundSection';
 
 const AdminDashboard = () => {
   const { token } = useSelector((state) => state.auth);
@@ -361,8 +363,26 @@ const AdminDashboard = () => {
                 </span>
                 <span>›</span>
               </Link>
+
+              <Link
+                to="/admin/lost-found"
+                className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-[#faf9f5] hover:bg-[#edf6df] border border-[#ebe9e1] text-xs font-bold text-[#111c14] transition-colors"
+              >
+                <span className="flex items-center gap-3">
+                  <span className="w-8 h-8 rounded-lg bg-[#e6f5d5] text-[#286313] flex items-center justify-center">
+                    <IconLostFound className="w-4 h-4" />
+                  </span>
+                  Lost &amp; Found Admins
+                </span>
+                <span>›</span>
+              </Link>
             </div>
           </div>
+        </div>
+
+        {/* Integrated Read-Only Lost & Found Overview + Account Management */}
+        <div className="mt-8">
+          <AdminLostFoundSection showAdminManager={true} />
         </div>
       </div>
     </DashboardLayout>

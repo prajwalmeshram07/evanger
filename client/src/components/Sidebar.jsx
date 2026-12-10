@@ -15,6 +15,14 @@ import {
   IconAward,
   IconSettings,
   IconLogout,
+  IconBus,
+  IconLostFound,
+  IconSparkles,
+  IconClock,
+  IconQR,
+  IconCheckCircle,
+  IconXCircle,
+  IconShield,
 } from './Icons';
 
 const Sidebar = ({ mobileOpen = false, onClose }) => {
@@ -81,30 +89,58 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
       ? volunteerMatch?.[1] || eventScopeMatch?.[1] || null
       : null;
 
-  const dashboardPath =
-    user?.role === 'student' ? '/dashboard/student' : `/dashboard/${user?.role || 'organizer'}`;
+  const isLFAdmin = user?.role === 'LOST_FOUND_ADMIN';
+  const isStudentOrVol = user?.role === 'student' || user?.role === 'volunteer';
 
-  const menuItems = [
-    {
-      name: user?.role === 'student' ? 'Home' : 'Dashboard',
-      icon: IconHome,
-      path: dashboardPath,
-      matchPrefix: '/dashboard',
-    },
-    { name: 'Events', icon: IconCalendar, path: '/events' },
-    { name: 'Community', icon: IconCommunity, path: '/community' },
-    ...(user?.role === 'student'
-      ? [
-          { name: 'My Registrations', icon: IconTicket, path: '/my-registrations' },
-          { name: 'My Teams', icon: IconParticipants, path: '/my-teams' },
-          { name: 'Certificates', icon: IconAward, path: '/certificates' },
-        ]
-      : [
-          { name: 'Participants', icon: IconParticipants, path: '/participants' },
-          { name: 'Volunteers', icon: IconVolunteer, path: '/volunteers' },
-          { name: 'Analytics', icon: IconAnalytics, path: '/analytics' },
-        ]),
-  ];
+  const dashboardPath = isLFAdmin
+    ? '/lost-found-admin/overview'
+    : isStudentOrVol
+    ? '/dashboard/student'
+    : `/dashboard/${user?.role || 'organizer'}`;
+
+  const menuItems = isLFAdmin
+    ? [
+        { name: 'Overview', icon: IconHome, path: '/lost-found-admin/overview' },
+        { name: 'Found Items', icon: IconLostFound, path: '/lost-found-admin/found-items' },
+        { name: 'Lost Reports', icon: IconTicket, path: '/lost-found-admin/lost-reports' },
+        { name: 'AI Matches', icon: IconSparkles, path: '/lost-found-admin/ai-matches' },
+        { name: 'Pending Claims', icon: IconClock, path: '/lost-found-admin/pending-claims' },
+        { name: 'Verify Token', icon: IconQR, path: '/lost-found-admin/verify-token' },
+        { name: 'Completed Handover', icon: IconCheckCircle, path: '/lost-found-admin/completed' },
+        { name: 'Rejected Claims', icon: IconXCircle, path: '/lost-found-admin/rejected' },
+        { name: 'Analytics', icon: IconAnalytics, path: '/lost-found-admin/analytics' },
+        { name: 'Profile', icon: IconShield, path: '/lost-found-admin/profile' },
+      ]
+    : [
+        {
+          name: isStudentOrVol ? 'Home' : 'Dashboard',
+          icon: IconHome,
+          path: dashboardPath,
+          matchPrefix: '/dashboard',
+        },
+        { name: 'Events', icon: IconCalendar, path: '/events' },
+        { name: 'Community', icon: IconCommunity, path: '/community' },
+        ...(isStudentOrVol
+          ? [
+              { name: 'My Registrations', icon: IconTicket, path: '/my-registrations' },
+              { name: 'My Teams', icon: IconParticipants, path: '/my-teams' },
+              { name: 'My Transport', icon: IconBus, path: '/my-transport' },
+              { name: 'Lost & Found', icon: IconLostFound, path: '/lost-found', matchPrefix: '/lost-found' },
+              { name: 'Certificates', icon: IconAward, path: '/certificates' },
+            ]
+          : [
+              { name: 'Participants', icon: IconParticipants, path: '/participants' },
+              { name: 'Volunteers', icon: IconVolunteer, path: '/volunteers' },
+              { name: 'Transport', icon: IconBus, path: '/transport', matchPrefix: '/transport' },
+              { name: 'Analytics', icon: IconAnalytics, path: '/analytics' },
+              ...(user?.role === 'organizer'
+                ? [{ name: 'Found Items', icon: IconLostFound, path: '/organizer/found-items' }]
+                : []),
+              ...(user?.role === 'admin'
+                ? [{ name: 'Lost & Found', icon: IconLostFound, path: '/admin/lost-found', matchPrefix: '/admin/lost-found' }]
+                : []),
+            ]),
+      ];
 
   const isRouteActive = (item) => {
     if (activeVolunteerEventId && item.path === '/events') return false;
@@ -112,6 +148,7 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
     if (item.matchPrefix && location.pathname.startsWith(item.matchPrefix)) return true;
     if (item.path === '/participants' && location.pathname.includes('/participants')) return true;
     if (item.path === '/volunteers' && location.pathname.includes('/operations')) return true;
+    if (item.path === '/transport' && location.pathname.includes('/transport')) return true;
     return false;
   };
 
@@ -169,7 +206,11 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
         {/* Consistent Brand Logo */}
         <div className="px-6 pt-6 pb-5 relative z-10">
           <Link to={dashboardPath} onClick={onClose} className="inline-block">
-            <EvangerLogo subtitle="EVENT MANAGEMENT" theme="dark" size="md" />
+            <EvangerLogo
+              subtitle={isLFAdmin ? 'LOST & FOUND ADMIN' : 'EVENT MANAGEMENT'}
+              theme="dark"
+              size="md"
+            />
           </Link>
         </div>
 
@@ -246,6 +287,18 @@ const Sidebar = ({ mobileOpen = false, onClose }) => {
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-current" />
                   Community Chat
+                </Link>
+                <Link
+                  to="/volunteer/transport"
+                  onClick={onClose}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                    location.pathname === '/volunteer/transport'
+                      ? 'bg-white/12 text-[#a8e86b]'
+                      : 'text-[#b9cbbd] hover:text-white hover:bg-white/8'
+                  }`}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                  Bus GPS Tracking
                 </Link>
               </div>
             </div>

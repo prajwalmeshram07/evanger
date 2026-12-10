@@ -27,9 +27,41 @@ import WaitlistStatus from './pages/WaitlistStatus';
 import AnalyticsDashboard from './pages/AnalyticsDashboard';
 import Forum from './pages/Forum';
 import BusTracker from './pages/BusTracker';
+import OrganizerTransport from './pages/OrganizerTransport';
+import MyTransport from './pages/MyTransport';
+import VolunteerTransport from './pages/VolunteerTransport';
 import Certificates from './pages/Certificates';
 import MyTeamDashboard from './pages/MyTeamDashboard';
 import TeamApproval from './pages/TeamApproval';
+
+// Lost & Found Pages
+import LostFoundHome from './pages/lost-found/LostFoundHome';
+import ReportLostItem from './pages/lost-found/ReportLostItem';
+import AIMatchingResults from './pages/lost-found/AIMatchingResults';
+import { MyLostReports, MyClaims, ClaimConfirmation } from './pages/lost-found/ClaimPages';
+import LostFoundAdminDashboard from './pages/lost-found-admin/LostFoundAdminDashboard';
+import FoundItemsManager from './pages/lost-found-admin/FoundItemsManager';
+import LostReportsManager from './pages/lost-found-admin/LostReportsManager';
+import ClaimsManager from './pages/lost-found-admin/ClaimsManager';
+import VerifyClaimToken from './pages/lost-found-admin/VerifyClaimToken';
+import LostFoundAdminProfile from './pages/lost-found-admin/LostFoundAdminProfile';
+import AdminLostFoundPage from './pages/AdminLostFoundPage';
+
+function getRoleHomePath(role) {
+  switch (role) {
+    case 'student':
+    case 'volunteer':
+      return '/dashboard/student';
+    case 'organizer':
+      return '/dashboard/organizer';
+    case 'admin':
+      return '/dashboard/admin';
+    case 'LOST_FOUND_ADMIN':
+      return '/lost-found-admin/overview';
+    default:
+      return '/login';
+  }
+}
 
 function ProtectedRoute({ children, allowedRoles }) {
   const { user } = useSelector((state) => state.auth);
@@ -39,13 +71,7 @@ function ProtectedRoute({ children, allowedRoles }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    // Redirect to their respective dashboard if they try to access an unauthorized route
-    switch(user.role) {
-      case 'student': return <Navigate to="/dashboard/student" replace />;
-      case 'organizer': return <Navigate to="/dashboard/organizer" replace />;
-      case 'admin': return <Navigate to="/dashboard/admin" replace />;
-      default: return <Navigate to="/login" replace />;
-    }
+    return <Navigate to={getRoleHomePath(user.role)} replace />;
   }
 
   return children;
@@ -59,7 +85,7 @@ function App() {
       <Routes>
         <Route path="/" element={
           user ? (
-            <Navigate to={`/dashboard/${user.role}`} replace />
+            <Navigate to={getRoleHomePath(user.role)} replace />
           ) : (
             <Navigate to="/login" replace />
           )
@@ -72,7 +98,7 @@ function App() {
         <Route 
           path="/dashboard/student" 
           element={
-            <ProtectedRoute allowedRoles={['student']}>
+            <ProtectedRoute allowedRoles={['student', 'volunteer']}>
               <StudentDashboard />
             </ProtectedRoute>
           } 
@@ -101,6 +127,8 @@ function App() {
         <Route path="/events/:eventId/waitlist" element={<ProtectedRoute allowedRoles={['student']}><WaitlistStatus /></ProtectedRoute>} />
         <Route path="/my-registrations" element={<ProtectedRoute allowedRoles={['student']}><MyRegistrations /></ProtectedRoute>} />
         <Route path="/my-teams" element={<ProtectedRoute allowedRoles={['student']}><MyTeamDashboard /></ProtectedRoute>} />
+        <Route path="/my-transport" element={<ProtectedRoute allowedRoles={['student']}><MyTransport /></ProtectedRoute>} />
+        <Route path="/volunteer/transport" element={<ProtectedRoute allowedRoles={['student']}><VolunteerTransport /></ProtectedRoute>} />
         <Route path="/teams/approve/:token" element={<ProtectedRoute allowedRoles={['student']}><TeamApproval /></ProtectedRoute>} />
         <Route path="/certificates" element={<ProtectedRoute allowedRoles={['student']}><Certificates /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
@@ -115,11 +143,40 @@ function App() {
         
         <Route path="/events/:eventId/forum" element={<ProtectedRoute><Forum /></ProtectedRoute>} />
         <Route path="/events/:eventId/bus" element={<ProtectedRoute><BusTracker /></ProtectedRoute>} />
+        <Route path="/transport" element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerTransport /></ProtectedRoute>} />
+        <Route path="/events/:eventId/transport" element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><OrganizerTransport /></ProtectedRoute>} />
         
         <Route path="/community" element={<ProtectedRoute><Community /></ProtectedRoute>} />
         <Route path="/analytics" element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><AnalyticsDashboard /></ProtectedRoute>} />
         <Route path="/create-event" element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><CreateEvent /></ProtectedRoute>} />
         <Route path="/events/:id/edit" element={<ProtectedRoute allowedRoles={['organizer', 'admin']}><EditEvent /></ProtectedRoute>} />
+
+        {/* Main Admin -> Lost & Found Overview & LF Admin Management */}
+        <Route path="/admin/lost-found" element={<ProtectedRoute allowedRoles={['admin']}><AdminLostFoundPage /></ProtectedRoute>} />
+
+        {/* Event Organizer -> Upload & Manage Own Found Items */}
+        <Route path="/organizer/found-items" element={<ProtectedRoute allowedRoles={['organizer']}><FoundItemsManager /></ProtectedRoute>} />
+
+        {/* Student & Volunteer Lost & Found Department Routes */}
+        <Route path="/lost-found" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><LostFoundHome /></ProtectedRoute>} />
+        <Route path="/lost-found/report" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><ReportLostItem /></ProtectedRoute>} />
+        <Route path="/lost-found/matches" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><AIMatchingResults /></ProtectedRoute>} />
+        <Route path="/lost-found/matches/:lostItemId" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><AIMatchingResults /></ProtectedRoute>} />
+        <Route path="/lost-found/my-reports" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><MyLostReports /></ProtectedRoute>} />
+        <Route path="/lost-found/my-claims" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><MyClaims /></ProtectedRoute>} />
+        <Route path="/lost-found/claims/:claimId" element={<ProtectedRoute allowedRoles={['student', 'volunteer']}><ClaimConfirmation /></ProtectedRoute>} />
+
+        {/* Independent Lost & Found Admin Department Routes */}
+        <Route path="/lost-found-admin/overview" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><LostFoundAdminDashboard mode="overview" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/found-items" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><FoundItemsManager /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/lost-reports" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><LostReportsManager mode="reports" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/ai-matches" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><LostReportsManager mode="ai-matches" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/pending-claims" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><ClaimsManager defaultStatus="CLAIM_PENDING" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/verify-token" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><VerifyClaimToken /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/completed" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><ClaimsManager defaultStatus="COMPLETED" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/rejected" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><ClaimsManager defaultStatus="REJECTED" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/analytics" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><LostFoundAdminDashboard mode="analytics" /></ProtectedRoute>} />
+        <Route path="/lost-found-admin/profile" element={<ProtectedRoute allowedRoles={['LOST_FOUND_ADMIN']}><LostFoundAdminProfile /></ProtectedRoute>} />
         
         
         {/* Fallback route */}
